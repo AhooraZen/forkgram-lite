@@ -3039,7 +3039,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             getMessagesController().loadFullChat(communityId, 0, true);
         }
 
-        BirthdayController.getInstance(currentAccount).check();
         additionNavigationBarHeight = hasMainTabs ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
         additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
@@ -3057,9 +3056,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             accountInstance.getContactsController().checkInviteText();
             accountInstance.getMediaDataController().checkAllMedia(false);
             AndroidUtilities.runOnUIThread(() -> accountInstance.getDownloadController().loadDownloadingFiles(), 200);
-            for (String emoji : messagesController.diceEmojies) {
-                accountInstance.getMediaDataController().loadStickersByEmojiOrName(emoji, true, true);
-            }
             dialogsLoaded[currentAccount] = true;
         }
     }
@@ -3089,7 +3085,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 showSelectStatusDialog();
             });
-            SelectAnimatedEmojiDialog.preload(currentAccount);
         } else if (user != null && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
             if (premiumStar == null) {
                 premiumStar = getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate();
@@ -3114,7 +3109,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 showSelectStatusDialog();
             });
-            SelectAnimatedEmojiDialog.preload(currentAccount);
         } else {
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setParticles(false, animated);

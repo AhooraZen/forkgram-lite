@@ -189,7 +189,7 @@ public class DownloadController extends BaseController implements NotificationCe
             }
             //TODO stories
             // fill flag from server
-            preloadStories = true;
+            preloadStories = false;
         }
 
         @Override
@@ -265,15 +265,15 @@ public class DownloadController extends BaseController implements NotificationCe
         super(instance);
         SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
         String defaultLow = "1_1_1_1_1048576_512000_512000_524288_0_0_1_1_50_0";
-        String defaultMedium = "13_13_13_13_1048576_10485760_1048576_524288_1_1_1_0_100_1";
-        String defaultHigh = "13_13_13_13_1048576_15728640_3145728_524288_1_1_1_0_100_1";
+        String defaultMedium = "1_1_1_1_1048576_10485760_1048576_524288_0_0_1_0_100_0";
+        String defaultHigh = "13_13_13_13_1048576_15728640_3145728_524288_0_0_1_0_100_0";
         lowPreset = new Preset(preferences.getString("preset0", defaultLow), defaultLow);
         lowPreset.preloadStories = false;
         mediumPreset = new Preset(preferences.getString("preset1", defaultMedium), defaultMedium);
         highPreset = new Preset(preferences.getString("preset2", defaultHigh), defaultHigh);
         boolean newConfig;
         if ((newConfig = preferences.contains("newConfig")) || !getUserConfig().isClientActivated()) {
-            mobilePreset = new Preset(preferences.getString("mobilePreset", defaultMedium), defaultMedium);
+            mobilePreset = new Preset(preferences.getString("mobilePreset", defaultLow), defaultLow);
             wifiPreset = new Preset(preferences.getString("wifiPreset", defaultHigh), defaultHigh);
             roamingPreset = new Preset(preferences.getString("roamingPreset", defaultLow), defaultLow);
             currentMobilePreset = preferences.getInt("currentMobilePreset", 3);
@@ -1797,28 +1797,6 @@ public class DownloadController extends BaseController implements NotificationCe
     }
 
     public boolean canPreloadStories() {
-        if (ApplicationLoader.isBandwidthConstrained()) {
-            return false;
-        }
-        Preset preset;
-        int networkType = ApplicationLoader.getAutodownloadNetworkType();
-        if (networkType == StatsController.TYPE_WIFI) {
-            if (!wifiPreset.enabled) {
-                return false;
-            }
-            preset = getCurrentWiFiPreset();
-
-        } else if (networkType == StatsController.TYPE_ROAMING) {
-            if (!roamingPreset.enabled) {
-                return false;
-            }
-            preset = getCurrentRoamingPreset();
-        } else {
-            if (!mobilePreset.enabled) {
-                return false;
-            }
-            preset = getCurrentMobilePreset();
-        }
-        return preset.preloadStories;
+        return false;
     }
 }

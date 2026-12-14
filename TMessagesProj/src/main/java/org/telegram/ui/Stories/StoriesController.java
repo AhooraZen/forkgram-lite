@@ -187,10 +187,7 @@ public class StoriesController {
     }
 
     public void loadAllStories() {
-        if (!firstLoad) {
-            loadStories();
-            loadStoriesRead();
-        }
+        return;
     }
 
     private void loadStoriesRead() {
@@ -248,20 +245,7 @@ public class StoriesController {
     }
 
     public boolean hasStories(long dialogId) {
-        if (dialogId == 0) {
-            return false;
-        }
-        if (hasUploadingStories(dialogId)) {
-            return true;
-        }
-        if (isLastUploadingFailed(dialogId)) {
-            return true;
-        }
-        TL_stories.PeerStories stories = allStoriesMap.get(dialogId);
-        if (stories == null) {
-            stories = getStoriesFromFullPeer(dialogId);
-        }
-        return stories != null && !stories.stories.isEmpty();
+        return false;
     }
 
     public TL_stories.PeerStories getStoriesFromFullPeer(long dialogId) {
@@ -281,34 +265,15 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
-        return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
+        return false;
     }
 
     public void loadStories() {
-        if (firstLoad) {
-            loadingFromDatabase = true;
-            storiesStorage.getAllStories(allStories -> {
-                loadingFromDatabase = false;
-                if (allStories != null) {
-                    processAllStoriesResponse(allStories, false, true, false);
-                    loadFromServer(false);
-                    loadFromServer(true);
-                } else {
-                    cleanup();
-                    loadStories();
-                }
-            });
-        } else {
-            loadFromServer(false);
-            loadFromServer(true);
-        }
-        firstLoad = false;
+        return;
     }
 
     public void loadHiddenStories() {
-        if (hasMoreHidden) {
-            loadFromServer(true);
-        }
+        return;
     }
 
     public void toggleHidden(long dialogId, boolean hide, boolean request, boolean notify) {
@@ -621,34 +586,7 @@ public class StoriesController {
     }
 
     private void preloadStory(long dialogId, TL_stories.StoryItem storyItem) {
-        if (storyItem.attachPath != null) {
-            return;
-        }
-        boolean canPreloadStories = DownloadController.getInstance(currentAccount).canPreloadStories();
-        if (!canPreloadStories) {
-            return;
-        }
-        boolean isVideo = storyItem.media != null && MessageObject.isVideoDocument(storyItem.media.getDocument());
-        storyItem.dialogId = dialogId;
-        if (isVideo) {
-            TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(storyItem.media.getDocument().thumbs, 1000);
-            FileLoader.getInstance(currentAccount).loadFile(getStoryVideoDocument(currentAccount, storyItem), storyItem, FileLoader.PRIORITY_LOW, 1);
-            FileLoader.getInstance(currentAccount).loadFile(ImageLocation.getForDocument(size, storyItem.media.getDocument()), storyItem, "jpg", FileLoader.PRIORITY_LOW, 1);
-        } else {
-            TLRPC.Photo photo = storyItem.media == null ? null : storyItem.media.photo;
-            if (photo != null && photo.sizes != null) {
-                TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, Integer.MAX_VALUE);
-                FileLoader.getInstance(currentAccount).loadFile(ImageLocation.getForPhoto(size, photo), storyItem, "jpg", FileLoader.PRIORITY_LOW, 1);
-            }
-        }
-        if (storyItem.media_areas != null) {
-            for (int i = 0; i < Math.min(2, storyItem.media_areas.size()); ++i) {
-                if (storyItem.media_areas.get(i) instanceof TL_stories.TL_mediaAreaSuggestedReaction) {
-                    TL_stories.TL_mediaAreaSuggestedReaction r = (TL_stories.TL_mediaAreaSuggestedReaction) storyItem.media_areas.get(i);
-                    ReactionImageHolder.preload(currentAccount, ReactionsLayoutInBubble.VisibleReaction.fromTL(r.reaction));
-                }
-            }
-        }
+        return;
     }
 
     public void uploadStory(StoryEntry entry, boolean count) {

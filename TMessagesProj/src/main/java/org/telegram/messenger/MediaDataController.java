@@ -9113,16 +9113,9 @@ public class MediaDataController extends BaseController {
         }
         loadRecents(MediaDataController.TYPE_FAVE, false, true, false);
         loadRecents(MediaDataController.TYPE_GREETINGS, false, true, false);
-        loadRecents(MediaDataController.TYPE_PREMIUM_STICKERS, false, false, true);
-        checkFeaturedStickers();
-        checkFeaturedEmoji();
         checkReactions();
         checkMenuBots(true);
-        checkPremiumPromo();
-        checkPremiumGiftStickers();
-        checkTonGiftStickers();
         checkGenericAnimations();
-        getMessagesController().getAvailableEffects();
     }
 
     public void moveStickerSetToTop(long setId, boolean emojis, boolean masks) {

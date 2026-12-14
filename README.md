@@ -16,7 +16,7 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
 
 ---
 
-## What Changed (7 Clean, Rebase-Safe Commits)
+## What Changed (Clean, Rebase-Safe Commits)
 
 1. **Side-by-side Identity & `arm64-v8a` Build (`brand`)**
    - Package ID `org.forkgram.lite` and app label `Forkgram Lite` — installs side-by-side with `org.forkgram.classic` / `org.forkclient.messenger` without touching existing data.
@@ -40,6 +40,16 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
 6. **Cached `arm64-v8a` GitHub Actions Workflow (`ci`)**
    - `.github/workflows/build-lite.yml` builds `arm64-v8a` only on `ubuntu-24.04` with NDK, `prebuild/lib/arm64-v8a`, Rust/Cargo, `ccache`, and Gradle caching.
 7. **GPLv2 & Maintenance Docs (`docs`)**
+8. **Close Profile Blur Bypass, Scroll Overdraw & Ungated `RenderEffect`s (`perf(gpu)`)**
+   - Closes `ProfileButtonsGlass` `captureIgnoresBlurSetting` bypass in `BaseFragmentSimpleGlass` and disables full-cell `DialogCell` `saveLayerAlpha` gradient ellipsizing on low perf class.
+   - Gates `ProfileGalleryBlurView`, `ProfileMetaballView`, `BotFullscreenButtons`, `HintView2`, `GiftMarketMorphMenu`, `ProfileGooeyView`, `VoiceLiveOverlay`, `PhotoViewer`, and `PillBulletinLayout` on `LiteMode.isBlurSupported()`.
+9. **Kill `SpoilerEffect2` GL Thread, Video/Avatar Leaks & Throttle Shimmers (`perf(render)`)**
+   - Gates `SpoilerEffect2.supports()` on `FLAG_CHAT_SPOILER` (stops dedicated 60-120Hz EGL thread + `TextureView`), fixes `.webm` sticker repeat & round video autoplay leaks, gates `VectorAvatarThumbDrawable` hidden `.tgs` preload, disables 500ms `DialogsActivity.listViewTick`, and throttles `LoadingDrawable` (8fps) & `StatusDrawable` (6fps).
+10. **Stop Periodic RPCs, `:widgets` Process & Dictation Auto-Downloads (`perf(bg)`)**
+    - Defaults `AppGlobalConfig.keepAliveService` / `backgroundConnection` to `false`, disables `speechToTextAllowed()`, `AppUpdater` auto-checks, `checkPromoInfoInternal`, `getSponsoredMessages`, `FeedReports` telemetry, `checkMenuBots`, and hourly repeat-notification alarm.
+    - Lengthens `loadAppConfig` to 6h (foreground only), drops 60m `loadWebBrowserConfig` polling, guards background `MyContentObserver` network wakeups, defaults `disableMessageWidgets=true`, and removes `WidgetEnginePreload` / `RefererReceiver` from `AndroidManifest.xml`.
+11. **Cap Thread Pools, Scale Lottie Cache & Tune SQLite WAL (`perf(sys)`)**
+    - Caps `RLottieDrawable` (2+1), `AnimatedFileDrawable` (2), `BitmapsCache` (2), and `DispatchQueuePoolBackground` (2, `NORM_PRIORITY`) pools; scales `ImageLoader.lottieMemCache` to RAM class; adds `PRAGMA synchronous = NORMAL` + `cache_size = -4000` (and `secure_delete = OFF` on `FilePathDatabase`); converts startup `.commit()` calls to `.apply()`.
 
 ---
 

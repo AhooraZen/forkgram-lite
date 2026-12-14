@@ -27,6 +27,7 @@ import com.google.zxing.common.detector.MathUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ProfileActivity;
 
@@ -38,7 +39,7 @@ public class ProfileMetaballView extends View {
     private ProfileMetaballView.BlurBitmapHolder nextFrame = null;
     private ProfileMetaballView.BlurBitmapHolder currentFrame = null;
 
-    private boolean usingRenderNode = Build.VERSION.SDK_INT >= 31;
+    private boolean usingRenderNode = LiteMode.isBlurSupported() && Build.VERSION.SDK_INT >= 31;
     private RenderNode blurNode;
     private final float renderNodeTop;
     private final float renderNodeSize;

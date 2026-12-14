@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import androidx.core.util.Consumer;
 
+import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.quickforward.BlurVisibilityDrawable;
 
@@ -178,7 +179,7 @@ public class PillBulletinLayout extends Bulletin.Layout {
                 heightProgress = 1 - (1 - 18f / 48f) * t * t;
                 backgroundAlpha = (1 - .15f * t) * (1 - clamp((ms - 150) / 30));
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (LiteMode.isBlurSupported() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 float radius = entering ? dp(6) * (1 - clamp(ms / 160)) : dp(3) * (1 + clamp(ms / 180));
                 setRenderEffect(radius > .01f ? RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.DECAL) : null);
             }

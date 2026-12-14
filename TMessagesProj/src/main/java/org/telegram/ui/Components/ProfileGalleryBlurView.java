@@ -25,13 +25,14 @@ import androidx.viewpager.widget.ViewPager;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ProfileActivity;
 
 public class ProfileGalleryBlurView extends View {
 
-    private boolean usingRenderNode = Build.VERSION.SDK_INT >= 31;
+    private boolean usingRenderNode = LiteMode.isBlurSupported() && Build.VERSION.SDK_INT >= 31;
     private final Object lock = new Object();
 
     private final ProfileMetaballView.BlurBitmapHolder[] nextFrame = new ProfileMetaballView.BlurBitmapHolder[3];

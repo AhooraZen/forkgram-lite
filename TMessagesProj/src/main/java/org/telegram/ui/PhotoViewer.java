@@ -22542,6 +22542,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     public boolean BLUR_RENDERNODE() {
         return !textureViewSkipRender
+            && LiteMode.isBlurSupported()
             && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH
             && !AndroidUtilities.makingGlobalBlurBitmap;

@@ -575,7 +575,7 @@ public class VoiceLiveOverlay extends View {
             : androidx.core.graphics.ColorUtils.blendARGB(accent, textColor, .32f); // user 11-13: day — a deeper blue (the mid-fade tone), the bright one sat badly on the grey-green wallpaper
         tintGlow = dp(7);
         placeholderPaint.setColor(Theme.multAlpha(textColor, dark ? .42f : .36f));
-        blurOk = Build.VERSION.SDK_INT >= 31 && org.telegram.messenger.SharedConfig.getDevicePerformanceClass() != org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW;
+        blurOk = org.telegram.messenger.LiteMode.isBlurSupported() && Build.VERSION.SDK_INT >= 31 && org.telegram.messenger.SharedConfig.getDevicePerformanceClass() != org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW;
         fillColor = dark ? 0xE6262A31 : 0xE0E9ECF0; // day: a grey frost so the white pills read on it
         shadowColor = dark ? 0x66000000 : 0x24000000;
         shadowAlphaSet = -1;

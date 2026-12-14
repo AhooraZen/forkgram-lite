@@ -2493,6 +2493,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameString = ((String) nameString).replace('\n', ' ');
             }
             CharSequence nameStringFinal = nameString;
+            if (nameLayoutEllipsizeByGradient && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                nameLayoutEllipsizeByGradient = false;
+            }
             if (nameLayoutEllipsizeByGradient) {
                 nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);
@@ -4234,7 +4237,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameTop -= dp(isForumCell() ? 8 : 9);
             }
             if (nameLayout != null) {
-                if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {
+                final boolean ellipsizeByGradient = nameLayoutEllipsizeByGradient && !nameLayoutFits && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+                if (ellipsizeByGradient) {
                     if (nameLayoutEllipsizeLeft && fadePaint == null) {
                         fadePaint = new Paint();
                         fadePaint.setShader(new LinearGradient(0, 0, dp(24), 0, new int[]{0xffffffff, 0}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
@@ -4259,7 +4263,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameLayout.draw(canvas);
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, nameLayout, animatedEmojiStackName, -.075f, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(0, nameLayout.getPaint().getColor()));
                 canvas.restore();
-                if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {
+                if (ellipsizeByGradient) {
                     canvas.save();
                     if (nameLayoutEllipsizeLeft) {
                         canvas.translate(nameLeft, 0);

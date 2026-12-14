@@ -131,7 +131,7 @@ public class BotFullscreenButtons extends View {
         closeRectArea.inset(-dp(8), -dp(8));
         backgroundPath.addRoundRect(leftMenu, dp(15), dp(15), Path.Direction.CW);
 
-        if (parentRenderNode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated() && (webView == null || webView.getLayerType() == LAYER_TYPE_HARDWARE)) {
+        if (parentRenderNode != null && LiteMode.isBlurSupported() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated() && (webView == null || webView.getLayerType() == LAYER_TYPE_HARDWARE)) {
             if (blurNode == null) {
                 blurNode = new RenderNode("bot_fullscreen_blur");
                 blurNode.setRenderEffect(RenderEffect.createBlurEffect(dp(18), dp(18), Shader.TileMode.CLAMP));

@@ -1033,7 +1033,7 @@ public class HintView2 extends View {
     }
 
     private boolean drawFrostedBackdrop(Canvas canvas, float alpha) {
-        if (frostedSource == null || Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated()
+        if (frostedSource == null || !org.telegram.messenger.LiteMode.isBlurSupported() || Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated()
             || frostedSource.getWidth() <= 0 || getWidth() <= 0 || boundsWithArrow.isEmpty()) return false;
         final float blur = dpf2(FROSTED_BLUR_DP);
         if (frostedNode == null) frostedNode = new android.graphics.RenderNode("hintFrosted");

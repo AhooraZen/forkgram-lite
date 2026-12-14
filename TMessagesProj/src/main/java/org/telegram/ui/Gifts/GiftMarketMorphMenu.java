@@ -527,7 +527,7 @@ public class GiftMarketMorphMenu extends FrameLayout {
     }
 
     private void drawBackdrop(Canvas canvas, int w, int h) {
-        if (android.os.Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated() || backdrop == null || w <= 0 || h <= 0) return;
+        if (!org.telegram.messenger.LiteMode.isBlurSupported() || android.os.Build.VERSION.SDK_INT < 31 || !canvas.isHardwareAccelerated() || backdrop == null || w <= 0 || h <= 0) return;
         android.graphics.RenderNode n = (android.graphics.RenderNode) node;
         if (n == null) {
             n = new android.graphics.RenderNode("marketMorphBlur");

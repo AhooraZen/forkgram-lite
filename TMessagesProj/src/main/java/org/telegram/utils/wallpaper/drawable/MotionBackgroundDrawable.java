@@ -708,8 +708,6 @@ public class MotionBackgroundDrawable extends Drawable {
     private static int backend(Canvas canvas) {
         if (!canvas.isHardwareAccelerated()) {
             return BACKEND_COMPOSE;
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            return BACKEND_AGSL;
         } else if (Build.VERSION.SDK_INT >= 28) {
             return BACKEND_COMPOSE;
         } else {

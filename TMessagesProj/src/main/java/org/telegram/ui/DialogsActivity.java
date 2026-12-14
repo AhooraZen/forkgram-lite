@@ -2838,7 +2838,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         notify = !externalShareSilentByDefault;
 
         iBlur3SourceColor = glassEngine.createThemedColorSource(() -> getThemedColor(Theme.key_windowBackgroundWhite));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             iBlur3SourceGlass = new GlassSourceRenderNode(iBlur3SourceColor);

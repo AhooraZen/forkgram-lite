@@ -206,7 +206,7 @@ public class LiteMode {
 
     /** Blur needs RenderEffect; below it FLAG_CHAT_BLUR is hidden in settings and always off. */
     public static boolean isBlurSupported() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+        return false;
     }
 
     public static boolean isEnabled(int flag) {
@@ -215,7 +215,7 @@ public class LiteMode {
             return true;
         }
         if (!isBlurSupported()) {
-            flag &= ~FLAG_CHAT_BLUR;
+            flag &= ~(FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS);
         }
         return (getValue() & preprocessFlag(flag)) > 0;
     }

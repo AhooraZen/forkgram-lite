@@ -13,6 +13,7 @@ import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
@@ -71,6 +72,15 @@ public class BlurBehindDrawable {
 
     public void draw(Canvas canvas) {
         if (parentView == null || parentView.getMeasuredHeight() == 0 && parentView.getMeasuredWidth() == 0) {
+            return;
+        }
+        if (!SharedConfig.chatBlurEnabled()) {
+            if (!skipDraw && show) {
+                emptyPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                emptyPaint.setAlpha(255);
+                canvas.drawPaint(emptyPaint);
+                wasDraw = true;
+            }
             return;
         }
         if (type == 1 && !wasDraw && !animateAlpha) {

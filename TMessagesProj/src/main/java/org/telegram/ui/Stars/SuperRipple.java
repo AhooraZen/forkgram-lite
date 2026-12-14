@@ -24,7 +24,7 @@ import java.util.ArrayList;
 public class SuperRipple extends ISuperRipple {
 
     public static boolean supports() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+        return false;
     }
 
     public static class Effect {

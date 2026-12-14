@@ -864,14 +864,15 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             }
         }
         final GlassSource unwrapped = getUnwrappedSource();
-        final boolean opaque = Color.alpha(backgroundColor) == 255;
+        final boolean forceSolid = !getGlassSettings().isBlurEnabled && Color.alpha(backgroundColor) > 0 && !(unwrapped instanceof GlassSourceColor);
+        final boolean opaque = Color.alpha(backgroundColor) == 255 || forceSolid;
         if (impl == null || implInvalidated || resolvedFor != unwrapped || resolvedOpaque != opaque) {
             implInvalidated = false;
             resolvedFor = unwrapped;
             resolvedOpaque = opaque;
 
             final Impl newImpl;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && source instanceof BlurredBackgroundDrawableViewFactory.DrawableOwner
+            if (!forceSolid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && source instanceof BlurredBackgroundDrawableViewFactory.DrawableOwner
                     && !(unwrapped instanceof GlassSourceColor) && !(unwrapped instanceof GlassSourceBitmap)) {
                 // the source records into its drawables and tells them when to record again
                 if (renderNodeImpl == null) {
@@ -895,7 +896,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     /** The implementation drawing the source directly. */
     private Impl directImpl(GlassSource source) {
         source = unwrap(source);
-        if (Color.alpha(backgroundColor) == 255 || source instanceof GlassSourceColor) {
+        if (Color.alpha(backgroundColor) == 255 || (!getGlassSettings().isBlurEnabled && Color.alpha(backgroundColor) > 0) || source instanceof GlassSourceColor) {
             return colorImpl;
         }
         if (source instanceof GlassSourceBitmap) {
@@ -973,9 +974,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         @Override
         void draw(Canvas canvas, GlassSource source) {
             final GlassSource unwrapped = unwrap(source);
-            final int sourceColor = Color.alpha(backgroundColor) != 255 && unwrapped instanceof GlassSourceColor
+            int bg = backgroundColor;
+            if (!getGlassSettings().isBlurEnabled && Color.alpha(bg) > 0 && Color.alpha(bg) < 255 && !(unwrapped instanceof GlassSourceColor)) {
+                bg = ColorUtils.setAlphaComponent(bg, 255);
+            }
+            final int sourceColor = Color.alpha(bg) != 255 && unwrapped instanceof GlassSourceColor
                 ? ((GlassSourceColor) unwrapped).getColor() : 0;
-            drawFill(canvas, ColorUtils.compositeColors(backgroundColor, sourceColor));
+            drawFill(canvas, ColorUtils.compositeColors(bg, sourceColor));
         }
 
         /** The fill (may be transparent: the shadow alone) in the shape. */

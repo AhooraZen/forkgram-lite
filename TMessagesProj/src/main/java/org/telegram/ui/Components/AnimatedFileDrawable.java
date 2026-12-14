@@ -143,7 +143,7 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
     private final BitmapsCache bitmapsCache;
     BitmapsCache.Metadata cacheMetadata;
 
-    private static final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(8, new ThreadPoolExecutor.DiscardPolicy());
+    private static final ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(2, new ThreadPoolExecutor.DiscardPolicy());
 
     private final Runnable uiRunnableNoFrame = this::uiRunnableNoFrameImpl;
 

@@ -66,7 +66,7 @@ public class DispatchQueuePoolBackground {
                 queue = busyQueues.remove(0);
             } else if (queues.isEmpty()) {
                 queue = new DispatchQueue(THREAD_PREFIX + guid + "_" + Utilities.random.nextInt());
-                queue.setPriority(Thread.MAX_PRIORITY);
+                queue.setPriority(Thread.NORM_PRIORITY);
                 createdCount++;
             } else {
                 queue = queues.remove(0);
@@ -81,8 +81,8 @@ public class DispatchQueuePoolBackground {
             busyQueuesMap.put(queue.index, count + 1);
             if(HwEmojis.isHwEnabled()) {
                 queue.setPriority(Thread.MIN_PRIORITY);
-            } else if (queue.getPriority() != Thread.MAX_PRIORITY) {
-                queue.setPriority(Thread.MAX_PRIORITY);
+            } else if (queue.getPriority() != Thread.NORM_PRIORITY) {
+                queue.setPriority(Thread.NORM_PRIORITY);
             }
             queue.postRunnable(() -> {
                 runnable.run();
@@ -148,7 +148,7 @@ public class DispatchQueuePoolBackground {
         ArrayList<Runnable> arrayList = updateTaskCollection;
         updateTaskCollection = null;
         if (backgroundQueue == null) {
-            backgroundQueue = new DispatchQueuePoolBackground(Math.max(1, Runtime.getRuntime().availableProcessors()));
+            backgroundQueue = new DispatchQueuePoolBackground(Math.min(2, Math.max(1, Runtime.getRuntime().availableProcessors())));
         }
         Utilities.globalQueue.postRunnable(() -> {
             backgroundQueue.execute(arrayList);

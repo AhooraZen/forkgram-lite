@@ -2181,7 +2181,7 @@ public class ImageLoader {
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : 512 * 512 * 2 * 4 * 5) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : Math.min(512 * 512 * 2 * 4 * 5, Math.max(4 * 1024 * 1024, cacheSize / 3))) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {

@@ -129,8 +129,8 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
 
     private static final AtomicInteger threadId = new AtomicInteger();
     private static final AtomicInteger threadId2 = new AtomicInteger();
-    private static final Executor loadFrameRunnableQueue = Executors.newFixedThreadPool(4, r -> new Thread(r, "Lottie-" + threadId.getAndIncrement()));
-    private static final Executor loadFrameRunnableQueueLimitFps = Executors.newFixedThreadPool(2, r -> new Thread(r, "LottieLow-" + threadId2.getAndIncrement()));
+    private static final Executor loadFrameRunnableQueue = Executors.newFixedThreadPool(2, r -> new Thread(r, "Lottie-" + threadId.getAndIncrement()));
+    private static final Executor loadFrameRunnableQueueLimitFps = Executors.newFixedThreadPool(1, r -> new Thread(r, "LottieLow-" + threadId2.getAndIncrement()));
 
     public static volatile DispatchQueue lottieCacheGenerateQueue;
 

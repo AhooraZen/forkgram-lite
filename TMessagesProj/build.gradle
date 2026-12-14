@@ -196,6 +196,9 @@ android {
                 } else {
                     abiFilters 'armeabi-v7a', 'arm64-v8a'
                 }
+                if (project.hasProperty("useCcache")) {
+                    arguments '-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'
+                }
             }
         }
     }
@@ -300,7 +303,8 @@ def buildNativeDeps = tasks.register('buildNativeDeps', Exec) {
             depsNdk = project.hasProperty('NATIVE_DEPS_NDK_DIR') ? project.property('NATIVE_DEPS_NDK_DIR') : System.getenv('NATIVE_DEPS_NDK_DIR')
         }
         def ndkDir = (depsNdk != null && !depsNdk.toString().isEmpty()) ? depsNdk : nativeNdkDirectory.get().asFile
-        commandLine 'python3', 'prepare.py', 'silent', 'ndk=' + ndkDir, 'arm', 'arm64'
+        def nativeArches = project.hasProperty("arm64-v8a") ? ['arm64'] : (project.hasProperty("armeabi-v7a") ? ['arm'] : ['arm', 'arm64'])
+        commandLine(['python3', 'prepare.py', 'silent', 'ndk=' + ndkDir] + nativeArches)
     }
 }
 

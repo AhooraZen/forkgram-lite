@@ -21,6 +21,9 @@ public class KeepAliveJob extends JobIntentService {
     private static final Object sync = new Object();
 
     public static void startJob() {
+        if (!MessagesController.getGlobalNotificationsSettings().getBoolean("pushService", false)) {
+            return;
+        }
         Utilities.globalQueue.postRunnable(() -> {
             if (startingJob || countDownLatch != null) {
                 return;
@@ -73,7 +76,7 @@ public class KeepAliveJob extends JobIntentService {
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("started keep-alive job");
         }
-        Utilities.globalQueue.postRunnable(finishJobByTimeoutRunnable, 60 * 1000);
+        Utilities.globalQueue.postRunnable(finishJobByTimeoutRunnable, 15 * 1000);
         try {
             countDownLatch.await();
         } catch (Throwable ignore) {

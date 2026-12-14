@@ -293,13 +293,6 @@ public class ApplicationLoader extends Application {
             ContactsController.getInstance(a).checkAppAccount();
             DownloadController.getInstance(a);
         }
-        // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
-        // frame does not wait for it.
-        AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
-            org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
-            org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
-        }), 3000);
-
         Utilities.globalQueue.postRunnable(ApplicationLoader::cleanupUnusedAccountDirs);
     }
 
@@ -484,9 +477,9 @@ public class ApplicationLoader extends Application {
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
         boolean enabled;
         if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", true);
+            enabled = preferences.getBoolean("pushService", false);
         } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", true);
+            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
             SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("pushService", enabled);
             editor.putBoolean("pushConnection", enabled);
@@ -496,7 +489,7 @@ public class ApplicationLoader extends Application {
             editorCA.putBoolean("pushConnection", enabled);
             editorCA.putBoolean("pushService", enabled);
             editorCA.commit();
-            ConnectionsManager.getInstance(UserConfig.selectedAccount).setPushConnectionEnabled(true);
+            ConnectionsManager.getInstance(UserConfig.selectedAccount).setPushConnectionEnabled(enabled);
         }
         int pendingIntentFlags;
         if (Build.VERSION.SDK_INT >= 34) {

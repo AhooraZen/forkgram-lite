@@ -74,7 +74,7 @@ public class NotificationsService extends Service {
         foregroundStartPending = false;
         stopWhenForeground = false;
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
-        if (preferences.getBoolean("pushService", true)) {
+        if (preferences.getBoolean("pushService", false)) {
             Intent intent = new Intent("org.telegram.start");
             intent.setPackage(getPackageName());
             sendBroadcast(intent);

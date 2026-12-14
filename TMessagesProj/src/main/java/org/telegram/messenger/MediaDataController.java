@@ -9114,7 +9114,6 @@ public class MediaDataController extends BaseController {
         loadRecents(MediaDataController.TYPE_FAVE, false, true, false);
         loadRecents(MediaDataController.TYPE_GREETINGS, false, true, false);
         checkReactions();
-        checkMenuBots(true);
         checkGenericAnimations();
     }
 

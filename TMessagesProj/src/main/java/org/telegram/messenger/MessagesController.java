@@ -2580,7 +2580,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 SimBindController.getInstance(currentAccount).onAppConfig();
             }
             AndroidUtilities.cancelRunOnUIThread(loadAppConfigRunnable);
-            AndroidUtilities.runOnUIThread(loadAppConfigRunnable, 4 * 60 * 1000 + 10);
+            if (!ApplicationLoader.mainInterfacePaused) {
+                AndroidUtilities.runOnUIThread(loadAppConfigRunnable, 6L * 60 * 60 * 1000L);
+            }
         }));
     }
 
@@ -9024,6 +9026,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private long lastCheckPromoInfoTime;
 
     private void checkPromoInfoInternal(boolean reset) {
+        if (true) return;
         if (reset && checkingPromoInfo) {
             checkingPromoInfo = false;
         }
@@ -19954,6 +19957,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        if (true) return null;
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;
@@ -22142,17 +22146,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     /** The speech_to_text app config: on-device speech recognition offered to this user. */
     public boolean speechToTextAllowed() {
-        final String v = config.speechToText.get();
-        if (v == null) return false;
-        switch (v) {
-            case "premium":
-                return getUserConfig().isPremium();
-            case "enabled":
-                return true;
-            default:
-            case "disabled":
-                return false;
-        }
+        return false;
     }
 
     public boolean storyEntitiesAllowed() {
@@ -23739,7 +23733,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 getNotificationCenter().postNotificationName(NotificationCenter.webBrowserSettingsUpdate);
             }
             AndroidUtilities.cancelRunOnUIThread(loadWebConfigRunnable);
-            AndroidUtilities.runOnUIThread(loadWebConfigRunnable, 60 * 60 * 1000 + 10);
         }));
     }
 

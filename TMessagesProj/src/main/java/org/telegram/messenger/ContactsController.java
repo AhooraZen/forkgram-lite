@@ -113,7 +113,9 @@ public class ContactsController extends BaseController {
         private Runnable checkRunnable = () -> {
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 if (UserConfig.getInstance(a).isClientActivated()) {
-                    ConnectionsManager.getInstance(a).resumeNetworkMaybe();
+                    if (!ApplicationLoader.mainInterfacePaused) {
+                        ConnectionsManager.getInstance(a).resumeNetworkMaybe();
+                    }
                     ContactsController.getInstance(a).checkContacts();
                 }
             }

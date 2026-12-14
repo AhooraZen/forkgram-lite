@@ -135,9 +135,7 @@ public final class FeedReports {
         }
 
         @Override public void add(FeedTelemetry.Metric metric) {
-            metric.eventTime = now(account);
-            if (pending.isEmpty()) AndroidUtilities.runOnUIThread(flush, 1000);
-            pending.add(metric);
+            return;
         }
 
         /** The screen is gone: its reads end and go now. */
@@ -213,7 +211,7 @@ public final class FeedReports {
 
     /** An action on a post: logged now, then batched, persisted and retried by the user's outbox (messages.reportFeedEvents). */
     public static void event(int account, FeedTelemetry.Event event) {
-        enqueue(owner(account), event);
+        return;
     }
 
     private static void enqueue(String owner, FeedTelemetry.Event event) {

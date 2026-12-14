@@ -78,7 +78,7 @@ object AppUpdater {
     ) {
 
         try {
-            val updateInterval = MessagesController.getGlobalMainSettings().getLong("updateForkCheckInterval", 30 * 60 * 1000L)
+            val updateInterval = MessagesController.getGlobalMainSettings().getLong("updateForkCheckInterval", 0L)
             if (!manual && (updateInterval == 0L || System.currentTimeMillis() - lastTimestampOfCheck < updateInterval)) {
                 return
             }

@@ -7,7 +7,7 @@ import org.telegram.utils.twidget.WidgetMedia
 object MessageWidgets {
     @JvmStatic
     fun disabled(): Boolean =
-        MessagesController.getGlobalMainSettings().getBoolean("disableMessageWidgets", false)
+        MessagesController.getGlobalMainSettings().getBoolean("disableMessageWidgets", true)
 
     fun onChanged() = WidgetMedia.onLocalWidgetPreferenceChanged()
 }

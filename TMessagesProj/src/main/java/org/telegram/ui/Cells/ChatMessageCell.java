@@ -18678,14 +18678,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 canvas.save();
                 canvas.scale(s, s, summarySelectorRect.centerX(), summarySelectorRect.centerY());
 
-                final int textColor = summaryLine.getColor();
-                if (summaryParticles == null) {
-                    summaryParticles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL_INSIDE, 30);
+                if (LiteMode.isEnabled(LiteMode.FLAG_PARTICLES)) {
+                    final int textColor = summaryLine.getColor();
+                    if (summaryParticles == null) {
+                        summaryParticles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL_INSIDE, 30);
+                    }
+                    summaryParticles.setBounds(summarySelectorRect);
+                    summaryParticles.process();
+                    summaryParticles.draw(canvas, Theme.multAlpha(textColor, 0.66f), summaryAlpha);
+                    invalidateOutbounds();
                 }
-                summaryParticles.setBounds(summarySelectorRect);
-                summaryParticles.process();
-                summaryParticles.draw(canvas, Theme.multAlpha(textColor, 0.66f), summaryAlpha);
-                invalidateOutbounds();
 
                 canvas.restore();
             }

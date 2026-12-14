@@ -544,11 +544,12 @@ public class AnimatedEmojiDrawable extends Drawable {
         return this.document != null ? this.document.id : this.documentId;
     }
 
-    private static boolean liteModeKeyboard, liteModeReactions;
+    private static boolean liteModeKeyboard, liteModeReactions, liteModeChat;
 
     private static void updateLiteModeValues() {
         liteModeKeyboard = LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_KEYBOARD);
         liteModeReactions = LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS);
+        liteModeChat = LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_CHAT);
     }
 
     public TLRPC.Document getDocument() {
@@ -605,7 +606,7 @@ public class AnimatedEmojiDrawable extends Drawable {
             imageReceiver.setUniqKeyPrefix(cacheType + "_");
         }
         imageReceiver.setVideoThumbIsSame(true);
-        boolean onlyStaticPreview = SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW && cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || (cacheType == CACHE_TYPE_KEYBOARD || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT) && !liteModeKeyboard || cacheType == CACHE_TYPE_ALERT_PREVIEW && !liteModeReactions;
+        boolean onlyStaticPreview = SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW && cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || (cacheType == CACHE_TYPE_KEYBOARD || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT) && !liteModeKeyboard || cacheType == CACHE_TYPE_ALERT_PREVIEW && !liteModeReactions || (cacheType == CACHE_TYPE_MESSAGES || cacheType == CACHE_TYPE_MESSAGES_LARGE || cacheType == CACHE_TYPE_EMOJI_STATUS) && !liteModeChat;
         if (cacheType == CACHE_TYPE_ALERT_PREVIEW_STATIC || cacheType == CACHE_TYPE_ALERT_PREVIEW_STATIC_WITH_THUMB) {
             onlyStaticPreview = true;
         }
@@ -698,7 +699,7 @@ public class AnimatedEmojiDrawable extends Drawable {
             imageReceiver.setLayerNum(6656);
         }
         imageReceiver.setAspectFit(true);
-        if (cacheType == CACHE_TYPE_RENDERING_VIDEO || cacheType == CACHE_TYPE_NOANIMATE_FOLDER || cacheType == CACHE_TYPE_SAVED_REACTION || cacheType == STANDARD_LOTTIE_FRAME || cacheType == CACHE_TYPE_TAB_STRIP || cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT && disabledToggleableAnimations) {
+        if (onlyStaticPreview || cacheType == CACHE_TYPE_RENDERING_VIDEO || cacheType == CACHE_TYPE_NOANIMATE_FOLDER || cacheType == CACHE_TYPE_SAVED_REACTION || cacheType == STANDARD_LOTTIE_FRAME || cacheType == CACHE_TYPE_TAB_STRIP || cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT && disabledToggleableAnimations) {
             imageReceiver.setAllowStartAnimation(false);
             imageReceiver.setAllowStartLottieAnimation(false);
             imageReceiver.setAutoRepeat(0);
@@ -1243,7 +1244,7 @@ public class AnimatedEmojiDrawable extends Drawable {
             float progress = changeProgress.set(1);
             bounds.set(getBounds());
             bounds.offset(offsetX, offsetY);
-            final float particlesAlpha = this.particlesAlpha.set(hasParticles);
+            final float particlesAlpha = this.particlesAlpha.set(hasParticles && LiteMode.isEnabled(LiteMode.FLAG_PARTICLES));
             if (particlesAlpha > 0) {
                 particles.setBounds(bounds);
                 particles.process();

@@ -703,9 +703,9 @@ public class SharedConfig {
             isFloatingDebugActive = preferences.getBoolean("floatingDebugActive", false);
             updateStickersOrderOnSend = preferences.getBoolean("updateStickersOrderOnSend", true);
             dayNightWallpaperSwitchHint = preferences.getInt("dayNightWallpaperSwitchHint", 0);
-            useSurfaceInStories = preferences.getBoolean("useSurfaceInStories", Build.VERSION.SDK_INT >= 30);
+            useSurfaceInStories = preferences.getBoolean("useSurfaceInStories", false);
             payByInvoice = preferences.getBoolean("payByInvoice", false);
-            photoViewerBlur = preferences.getBoolean("photoViewerBlur", true);
+            photoViewerBlur = preferences.getBoolean("photoViewerBlur", false);
             multipleReactionsPromoShowed = preferences.getBoolean("multipleReactionsPromoShowed", false);
             callEncryptionHintDisplayedCount = preferences.getInt("callEncryptionHintDisplayedCount", 0);
             debugVideoQualities = preferences.getBoolean("debugVideoQualities", false);
@@ -1691,67 +1691,7 @@ public class SharedConfig {
     }
 
     public static int measureDevicePerformanceClass() {
-        int androidVersion = Build.VERSION.SDK_INT;
-        int cpuCount = ConnectionsManager.CPU_COUNT;
-        int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL != null) {
-            int hash = Build.SOC_MODEL.toUpperCase().hashCode();
-            for (int i = 0; i < LOW_SOC.length; ++i) {
-                if (LOW_SOC[i] == hash) {
-                    return PERFORMANCE_CLASS_LOW;
-                }
-            }
-        }
-
-        int totalCpuFreq = 0;
-        int freqResolved = 0;
-        for (int i = 0; i < cpuCount; i++) {
-            try {
-                RandomAccessFile reader = new RandomAccessFile(String.format(Locale.ENGLISH, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i), "r");
-                String line = reader.readLine();
-                if (line != null) {
-                    totalCpuFreq += Utilities.parseInt(line) / 1000;
-                    freqResolved++;
-                }
-                reader.close();
-            } catch (Throwable ignore) {}
-        }
-        int maxCpuFreq = freqResolved == 0 ? -1 : (int) Math.ceil(totalCpuFreq / (float) freqResolved);
-
-        long ram = -1;
-        try {
-            ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
-            ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(memoryInfo);
-            ram = memoryInfo.totalMem;
-        } catch (Exception ignore) {}
-
-        int performanceClass;
-        if (
-            androidVersion < 21 ||
-            cpuCount <= 2 ||
-            memoryClass <= 100 ||
-            cpuCount <= 4 && maxCpuFreq != -1 && maxCpuFreq <= 1250 ||
-            cpuCount <= 4 && maxCpuFreq <= 1600 && memoryClass <= 128 && androidVersion <= 21 ||
-            cpuCount <= 4 && maxCpuFreq <= 1300 && memoryClass <= 128 && androidVersion <= 24 ||
-            ram != -1 && ram < 2L * 1024L * 1024L * 1024L
-        ) {
-            performanceClass = PERFORMANCE_CLASS_LOW;
-        } else if (
-            cpuCount < 8 ||
-            memoryClass <= 160 ||
-            maxCpuFreq != -1 && maxCpuFreq <= 2055 ||
-            maxCpuFreq == -1 && cpuCount == 8 && androidVersion <= 23
-        ) {
-            performanceClass = PERFORMANCE_CLASS_AVERAGE;
-        } else {
-            performanceClass = PERFORMANCE_CLASS_HIGH;
-        }
-        if (BuildVars.LOGS_ENABLED) {
-            FileLog.d("device performance info selected_class = " + performanceClass + " (cpu_count = " + cpuCount + ", freq = " + maxCpuFreq + ", memoryClass = " + memoryClass + ", android version " + androidVersion + ", manufacture " + Build.MANUFACTURER + ", screenRefreshRate=" + AndroidUtilities.screenRefreshRate + ", screenMaxRefreshRate=" + AndroidUtilities.screenMaxRefreshRate + ")");
-        }
-
-        return performanceClass;
+        return PERFORMANCE_CLASS_LOW;
     }
 
     public static String performanceClassName(int perfClass) {

@@ -54,45 +54,14 @@ public class LiteMode {
     public static final int FLAG_AUTOPLAY_GIFS = 2048;
     public static final int FLAG_PARTICLES = 1 << 17;
 
-    public static int PRESET_LOW = (
-        FLAG_ANIMATED_EMOJI_CHAT_PREMIUM |
-        FLAG_ANIMATED_EMOJI_KEYBOARD_PREMIUM |
-        FLAG_ANIMATED_EMOJI_REACTIONS_PREMIUM |
-        FLAG_AUTOPLAY_GIFS |
-        FLAG_CHAT_THANOS |
-        FLAG_PARTICLES
-    ); // 198684
-    public static int PRESET_MEDIUM = (
-        FLAGS_ANIMATED_STICKERS |
-        FLAG_ANIMATED_EMOJI_KEYBOARD_PREMIUM |
-        FLAG_ANIMATED_EMOJI_REACTIONS_PREMIUM |
-        FLAG_ANIMATED_EMOJI_CHAT |
-        FLAG_CHAT_FORUM_TWOCOLUMN |
-        FLAG_CALLS_ANIMATIONS |
-        FLAG_AUTOPLAY_VIDEOS |
-        FLAG_AUTOPLAY_GIFS |
-        FLAG_CHAT_THANOS |
-        FLAG_PARTICLES
-    ); // 204383
-    public static int PRESET_HIGH = (
-        FLAGS_ANIMATED_STICKERS |
-        FLAGS_ANIMATED_EMOJI |
-        FLAG_CHAT_BACKGROUND |
-        FLAG_CHAT_FORUM_TWOCOLUMN |
-        FLAG_CHAT_SPOILER |
-        FLAG_CHAT_BLUR |
-        FLAG_CHAT_SCALE |
-        FLAG_CHAT_THANOS |
-        FLAG_CALLS_ANIMATIONS |
-        FLAG_AUTOPLAY_VIDEOS |
-        FLAG_AUTOPLAY_GIFS |
-        FLAG_PARTICLES
-    ); // 262143
+    public static int PRESET_LOW = 0;
+    public static int PRESET_MEDIUM = 0;
+    public static int PRESET_HIGH = 0;
     public static int PRESET_POWER_SAVER = 0;
 
-    private static int BATTERY_LOW = 10;
-    private static int BATTERY_MEDIUM = 10;
-    private static int BATTERY_HIGH = 10;
+    private static int BATTERY_LOW = 100;
+    private static int BATTERY_MEDIUM = 100;
+    private static int BATTERY_HIGH = 100;
 
     private static int powerSaverLevel;
     private static boolean lastPowerSaverApplied;
@@ -240,29 +209,7 @@ public class LiteMode {
     }
 
     public static void updatePresets(TLRPC.TL_jsonObject json) {
-        for (int i = 0; i < json.value.size(); ++i) {
-            TLRPC.TL_jsonObjectValue kv = json.value.get(i);
-            if ("settings_mask".equals(kv.key) && kv.value instanceof TLRPC.TL_jsonArray) {
-                ArrayList<TLRPC.JSONValue> array = ((TLRPC.TL_jsonArray) kv.value).value;
-                try {
-                    PRESET_LOW = (int) ((TLRPC.TL_jsonNumber) array.get(0)).value;
-                    PRESET_MEDIUM = (int) ((TLRPC.TL_jsonNumber) array.get(1)).value;
-                    PRESET_HIGH = (int) ((TLRPC.TL_jsonNumber) array.get(2)).value;
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            } else if ("battery_low".equals(kv.key) && kv.value instanceof TLRPC.TL_jsonArray) {
-                ArrayList<TLRPC.JSONValue> array = ((TLRPC.TL_jsonArray) kv.value).value;
-                try {
-                    BATTERY_LOW = (int) ((TLRPC.TL_jsonNumber) array.get(0)).value;
-                    BATTERY_MEDIUM = (int) ((TLRPC.TL_jsonNumber) array.get(1)).value;
-                    BATTERY_HIGH = (int) ((TLRPC.TL_jsonNumber) array.get(2)).value;
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
-        }
-        loadPreference();
+        return;
     }
 
     public static void loadPreference() {

@@ -16,6 +16,7 @@ import androidx.core.graphics.ColorUtils;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SvgHelper;
@@ -101,7 +102,7 @@ public class VectorAvatarThumbDrawable extends Drawable implements AnimatedEmoji
                     }
                     SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(document, Theme.key_windowBackgroundWhiteGrayIcon, 0.2f);
                     imageReceiver.setImage(ImageLocation.getForDocument(document), filter, ImageLocation.getForDocument(thumb), thumbFilter, null, null, svgThumb, 0, "tgs", document, 0);
-                    if (type == TYPE_STATIC) {
+                    if (type == TYPE_STATIC && LiteMode.isEnabled(LiteMode.FLAGS_CHAT)) {
                         stickerPreloadImageReceiver.setImage(ImageLocation.getForDocument(document), "100_100", null, null, null, 0, "tgs", document, 0);
                     }
                     break;

@@ -7254,30 +7254,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      * rows that have an unread post whole between the header and the tab bar; anything else ends the standstill.
      */
     private void listViewTick() {
-        if (initialDialogsType != DIALOGS_TYPE_DEFAULT) return; // a picker is not the chat list
-        AndroidUtilities.cancelRunOnUIThread(listViewTick);
-        AndroidUtilities.runOnUIThread(listViewTick, 500);
-        RecyclerListView list = viewPages != null && viewPages[0] != null ? viewPages[0].listView : null;
-        // On a tablet a chat opened beside the list ends the standstill (reads.md §9).
-        INavigationLayout right = AndroidUtilities.isTablet() && getParentActivity() instanceof LaunchActivity ? ((LaunchActivity) getParentActivity()).getRightActionBarLayout() : null;
-        if (list == null || searchIsShowed || list.getScrollState() != RecyclerView.SCROLL_STATE_IDLE || !FeedReports.isOnView(this) || right != null && right.getLastFragment() != null) {
-            listViews.moved();
-            return;
-        }
-        ArrayList<long[]> rows = new ArrayList<>();
-        float top = list.getPaddingTop() + scrollYOffset, bottom = list.getHeight() - list.getPaddingBottom();
-        for (int i = 0; i < list.getChildCount(); i++) {
-            View child = list.getChildAt(i);
-            if (!(child instanceof DialogCell) || child.getY() < top || child.getY() + child.getHeight() > bottom) continue;
-            long dialogId = ((DialogCell) child).getDialogId();
-            TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialogId);
-            if (dialog == null || dialog.unread_count <= 0 || !ChatObject.isChannelAndNotMegaGroup(getMessagesController().getChat(-dialogId))) continue;
-            int post = dialog.top_message; // an album's lowest of the parts the row previews
-            ArrayList<MessageObject> shown = getMessagesController().dialogMessage.get(dialogId);
-            if (shown != null) for (MessageObject m : shown) if (m.getId() > 0) post = Math.min(post, m.getId());
-            rows.add(new long[] {dialogId, post, (long) child.getY()}); // moved by a new message: its 2 s start again
-        }
-        listViews.still(rows);
+        return;
     }
 
     private void endListViews() {

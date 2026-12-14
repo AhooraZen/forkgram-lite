@@ -11,6 +11,7 @@ package org.telegram.ui.Components;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 
 public abstract class StatusDrawable extends Drawable {
@@ -20,6 +21,10 @@ public abstract class StatusDrawable extends Drawable {
     public abstract void setColor(int color);
 
     public void invalidateLimited() {
-        Choreographer60FpsContent.getInstance().postInvalidateDrawable30fps(this);
+        if (LiteMode.getValue() == 0) {
+            Choreographer60FpsContent.getInstance().addFrameCallbackOnce(this::invalidateSelf, 6);
+        } else {
+            Choreographer60FpsContent.getInstance().postInvalidateDrawable30fps(this);
+        }
     }
 }

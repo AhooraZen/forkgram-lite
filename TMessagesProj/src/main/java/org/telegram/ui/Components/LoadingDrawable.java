@@ -23,6 +23,8 @@ import androidx.annotation.Nullable;
 
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.ui.ActionBar.Theme;
 
 public class LoadingDrawable extends Drawable {
@@ -362,7 +364,15 @@ public class LoadingDrawable extends Drawable {
         }
 
         if (!isDisappeared()) {
-            invalidateSelf();
+            if (isDisappearing() || (appearByGradient && appearT < 1f)) {
+                invalidateSelf();
+            } else if (singleCycleDuration > 0 && (now - start) >= singleCycleDuration) {
+                // Single cycle finished; stop redrawing.
+            } else if (LiteMode.getValue() == 0) {
+                Choreographer60FpsContent.getInstance().addFrameCallbackOnce(this::invalidateSelf, 8);
+            } else {
+                invalidateSelf();
+            }
         }
     }
 

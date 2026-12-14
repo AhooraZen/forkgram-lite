@@ -19,6 +19,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
@@ -44,7 +45,7 @@ public class SpoilerEffect2 {
     public final int type;
 
     public static boolean supports() {
-        return true;
+        return LiteMode.isEnabled(LiteMode.FLAG_CHAT_SPOILER);
     }
 
     private static HashMap<Integer, SpoilerEffect2> instance;

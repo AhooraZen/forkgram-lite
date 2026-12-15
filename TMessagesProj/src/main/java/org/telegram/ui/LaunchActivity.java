@@ -139,6 +139,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.NotificationsService;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.utils.pip.PipCoordinator;
 import org.telegram.messenger.utils.FrameMetricsOverlayView;
@@ -7092,6 +7093,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
+        final boolean inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        Choreographer60FpsContent.getInstance().setPaused(!inPip);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 4096);
         ApplicationLoader.mainInterfacePaused = true;
         int account = currentAccount;
@@ -7414,6 +7417,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         super.onResume();
         WidgetMedia.onAppPaused(false);
         isResumed = true;
+        Choreographer60FpsContent.getInstance().setPaused(false);
         PipCoordinator.getInstance().onActivityResume(this);
         if (onResumeStaticCallback != null) {
             onResumeStaticCallback.run();

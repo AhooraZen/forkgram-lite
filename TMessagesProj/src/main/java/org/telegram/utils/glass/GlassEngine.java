@@ -121,14 +121,22 @@ public class GlassEngine {
     private View rootView;
 
     public void setRoot(View root) {
+        final GlassSettings settings = getCurrentGlassSettings();
+        final boolean needPostDraw = settings.isBlurEnabled || LiteMode.isBlurSupported();
         if (rootView != root) {
             if (rootView != null) {
                 ViewOnPostDrawListener.removeListener(rootView, onPostDrawListener);
             }
-            if (root != null) {
+            if (root != null && needPostDraw) {
                 ViewOnPostDrawListener.addListener(root, onPostDrawListener);
             }
             rootView = root;
+        } else if (rootView != null) {
+            if (needPostDraw) {
+                ViewOnPostDrawListener.addListener(rootView, onPostDrawListener);
+            } else {
+                ViewOnPostDrawListener.removeListener(rootView, onPostDrawListener);
+            }
         }
     }
 
@@ -267,6 +275,17 @@ public class GlassEngine {
 
     public void invalidate() {
         otherGenerationId++;
+        final GlassSettings settings = getCurrentGlassSettings();
+        if (!settings.isBlurEnabled && !LiteMode.isBlurSupported()) {
+            final long themeGenerationId = Theme.getThemeGenerationId();
+            if (lastThemeGenerationId != themeGenerationId) {
+                lastThemeGenerationId = themeGenerationId;
+                for (int a = 0, N = themedSourceColorStates.size(); a < N; a++) {
+                    final ThemedSourceColorState state = themedSourceColorStates.get(a);
+                    state.sourceColor.setColor(state.colorDelegate.getThemedColor());
+                }
+            }
+        }
     }
 
     /** Writes what the capture's recording depends on (see {@link GlassCaptureSignature}), once per drawn frame. */

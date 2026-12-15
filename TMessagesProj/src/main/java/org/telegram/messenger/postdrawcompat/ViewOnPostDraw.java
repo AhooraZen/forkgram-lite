@@ -8,6 +8,8 @@ import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.LiteMode;
+
 import me.vkryl.core.reference.ReferenceList;
 
 class ViewOnPostDraw extends View {
@@ -44,6 +46,9 @@ class ViewOnPostDraw extends View {
     }
 
     private void dispatchOnDrawListeners() {
+        if (callbacks.isEmpty()) {
+            return;
+        }
         Trace.beginSection("OnDraw");
         try {
             for (OnPostDrawListener callback : callbacks) {
@@ -51,7 +56,9 @@ class ViewOnPostDraw extends View {
             }
         } finally {
             Trace.endSection();
-            forceLayout();
+            if (!callbacks.isEmpty() && LiteMode.isBlurSupported()) {
+                forceLayout();
+            }
         }
     }
 

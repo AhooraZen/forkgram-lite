@@ -85,6 +85,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.utils.DrawableUtils;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
@@ -556,6 +557,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private TLRPC.EncryptedChat encryptedChat;
     private CharSequence lastPrintString;
     private int printingStringType;
+    private boolean statusInvalidatePending;
+    private final Runnable statusInvalidateRunnable = () -> {
+        statusInvalidatePending = false;
+        if (isAttachedToWindow()) {
+            invalidate();
+        }
+    };
     private boolean draftVoice;
     private TLRPC.DraftMessage draftMessage;
 
@@ -1029,6 +1037,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         AnimatedEmojiSpan.release(this, animatedEmojiStackName);
         storyParams.onDetachFromWindow();
         canvasButton = null;
+        if (statusInvalidatePending) {
+            statusInvalidatePending = false;
+            Choreographer60FpsContent.getInstance().removeFrameCallbackOnce(statusInvalidateRunnable);
+        }
     }
 
     @Override
@@ -1702,6 +1714,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 } else {
                     lastPrintString = null;
                     printingStringType = -1;
+                    if (statusInvalidatePending) {
+                        statusInvalidatePending = false;
+                        Choreographer60FpsContent.getInstance().removeFrameCallbackOnce(statusInvalidateRunnable);
+                    }
                 }
                 if (draftVoice || draftMessage != null) {
                     checkMessage = false;
@@ -4440,7 +4456,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             canvas.translate(statusDrawableLeft, top + (dp(18) - statusDrawable.getIntrinsicHeight()) / 2f);
                         }
                         statusDrawable.draw(canvas);
-                        needInvalidate = true;
+                        if (!statusInvalidatePending && isAttachedToWindow()) {
+                            statusInvalidatePending = true;
+                            Choreographer60FpsContent.getInstance().addFrameCallbackOnce(statusInvalidateRunnable, 6);
+                        }
                         canvas.restore();
                     }
                 }

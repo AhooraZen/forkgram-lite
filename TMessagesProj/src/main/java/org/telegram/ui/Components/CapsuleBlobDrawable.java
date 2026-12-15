@@ -333,9 +333,16 @@ public class CapsuleBlobDrawable extends Drawable {
 
     // ---- lifecycle ----
 
-    private final Runnable mInvalidateSelf = () -> {
-        if (LiteMode.isEnabled(LiteMode.FLAG_CALLS_ANIMATIONS)) {
-            invalidateSelf();
+    private final Runnable mInvalidateSelf = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) {
+                Choreographer60FpsContent.getInstance().removeFrameCallback(this);
+                return;
+            }
+            if (LiteMode.isEnabled(LiteMode.FLAG_CALLS_ANIMATIONS)) {
+                invalidateSelf();
+            }
         }
     };
 
@@ -349,9 +356,6 @@ public class CapsuleBlobDrawable extends Drawable {
     }
 
     public void stop() {
-        if (!running) {
-            return;
-        }
         running = false;
         Choreographer60FpsContent.getInstance().removeFrameCallback(mInvalidateSelf);
     }

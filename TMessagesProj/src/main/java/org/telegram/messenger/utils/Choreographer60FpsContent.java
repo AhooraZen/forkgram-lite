@@ -71,6 +71,12 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
     /** Whether a frame callback is currently pending with {@link Choreographer}. */
     private boolean mFrameScheduled;
 
+    /** Scheduled ticks until the next callback (>= 1 when mFrameScheduled is true). */
+    private int mScheduledDelayTicks;
+
+    /** Whether frame scheduling is paused (e.g. when the activity is backgrounded). */
+    private boolean mPaused;
+
     /** Current tick in the repeating 60-tick cycle; also used for legacy 30fps drawables. */
     private int mCounter;
 
@@ -221,11 +227,81 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
     private Choreographer60FpsContent() {
     }
 
-    private void ensureScheduled() {
-        if (!mFrameScheduled) {
-            mFrameScheduled = true;
-            mChoreographer.postFrameCallback(this);
+    public void setPaused(boolean paused) {
+        checkMainThread();
+        if (mPaused == paused) {
+            return;
         }
+        mPaused = paused;
+        if (paused) {
+            mChoreographer.removeFrameCallback(this);
+            mFrameScheduled = false;
+            mScheduledDelayTicks = 0;
+            mLastVsyncNs = 0;
+            mAccumulatedNs = 0;
+        } else if (hasPendingWork()) {
+            ensureScheduled();
+        }
+    }
+
+    private void ensureScheduled() {
+        if (mPaused) {
+            return;
+        }
+        int ticksUntilNext = getTicksUntilNextWork();
+        if (ticksUntilNext <= 0) {
+            if (mFrameScheduled) {
+                mChoreographer.removeFrameCallback(this);
+                mFrameScheduled = false;
+                mScheduledDelayTicks = 0;
+            }
+            mLastVsyncNs = 0;
+            mAccumulatedNs = 0;
+            return;
+        }
+        if (mFrameScheduled) {
+            if (ticksUntilNext >= mScheduledDelayTicks) {
+                return;
+            }
+            mChoreographer.removeFrameCallback(this);
+        }
+        mFrameScheduled = true;
+        mScheduledDelayTicks = ticksUntilNext;
+        if (ticksUntilNext == 1) {
+            mChoreographer.postFrameCallback(this);
+        } else {
+            if (mLastVsyncNs == 0) {
+                mLastVsyncNs = System.nanoTime();
+                mAccumulatedNs = 0;
+            }
+            mChoreographer.postFrameCallbackDelayed(this, (ticksUntilNext - 1) * 16L);
+        }
+    }
+
+    private int getTicksUntilNextWork() {
+        if (!mViewsToInvalidate.isEmpty() || !mDrawablesToInvalidate.isEmpty()) {
+            return 1;
+        }
+        long activeMask = 0;
+        if (!mDrawablesToInvalidate30fps.isEmpty()) {
+            activeMask |= FRAME_MASKS[29];
+        }
+        for (int i = 0; i < mGroups.size(); i++) {
+            CallbackGroup group = mGroups.valueAt(i);
+            if (!group.callbacks.isEmpty() || !group.runnableCallbacks.isEmpty() || (group.runnableCallbacksOnce != null && !group.runnableCallbacksOnce.isEmpty())) {
+                activeMask |= group.frameMask;
+            }
+        }
+        if (activeMask == 0) {
+            return 0;
+        }
+        for (int offset = 0; offset < TARGET_FPS; offset++) {
+            int tick = (mCounter + offset) % TARGET_FPS;
+            if ((activeMask & (1L << tick)) != 0) {
+                return offset + 1;
+            }
+        }
+        return 1;
     }
 
     private boolean hasPendingWork() {
@@ -243,28 +319,41 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
 
     @Override
     public void doFrame(long frameTimeNanos) {
+        if (mPaused) {
+            mFrameScheduled = false;
+            mScheduledDelayTicks = 0;
+            return;
+        }
+        mFrameScheduled = false;
+        mScheduledDelayTicks = 0;
+
         if (mLastVsyncNs == 0) {
             mLastVsyncNs = frameTimeNanos;
             mAccumulatedNs = 0;
             dispatchFrame(frameTimeNanos);
         } else {
-            mAccumulatedNs += frameTimeNanos - mLastVsyncNs;
+            long elapsedNs = frameTimeNanos - mLastVsyncNs;
+            if (elapsedNs < 0) {
+                elapsedNs = 0;
+            }
+            mAccumulatedNs += elapsedNs;
             mLastVsyncNs    = frameTimeNanos;
 
             if (mAccumulatedNs >= FRAME_INTERVAL_NS) {
+                int elapsedTicks = (int) (mAccumulatedNs / FRAME_INTERVAL_NS);
                 mAccumulatedNs %= FRAME_INTERVAL_NS;
+                if (elapsedTicks > 1) {
+                    int ticksUntilNext = getTicksUntilNextWork();
+                    if (ticksUntilNext > 1) {
+                        int advance = Math.min(elapsedTicks - 1, ticksUntilNext - 1);
+                        mCounter = (mCounter + advance) % TARGET_FPS;
+                    }
+                }
                 dispatchFrame(frameTimeNanos);
             }
         }
 
-        if (hasPendingWork()) {
-            mFrameScheduled = true;
-            mChoreographer.postFrameCallback(this);
-        } else {
-            mFrameScheduled = false;
-            mLastVsyncNs = 0;
-            mAccumulatedNs = 0;
-        }
+        ensureScheduled();
     }
 
     private void dispatchFrame(long frameTimeNanos) {

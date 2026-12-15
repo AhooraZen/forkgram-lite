@@ -53,6 +53,10 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
 12. **Kill `KeepAliveJob`, Instant Background Freeze & Final GPU FBO Polish (`perf(freeze)`)**
     - Hard-disables `KeepAliveJob` in code and `AndroidManifest.xml` (`android:enabled="false"`), permanently stops `NotificationsService` / `AppStartReceiver` / `ScreenReceiver` / `BatteryReceiver` background wakeups, and cuts `pushConnection` + `network` immediately across active accounts when `appResumeCount == 0` so Android 15 cgroup v2 freezes the cached process cleanly in RAM and relaunch resumes MTProto without contact-DB disk spikes.
     - Skips `BlurredBackgroundDrawable.drawRim()`, `BlurredBackgroundWithFadeDrawable` `saveLayerAlpha`, and `GlassTabView` `saveLayer`/`PAINT_CLEAR` offscreen FBOs when blur is off.
+13. **Stop 60Hz VSYNC Cursor Wakeups & Scroll Glass Invalidations (`perf(render)`)**
+    - Stops `EditTextBoldCursor` from routing 500ms cursor blinks into `Choreographer60FpsContent` (zero 60Hz VSYNC wakeups while idle in chat), gates `GlassEngine` scroll/animation invalidations when blur is disabled, forces transparent `BlurredBackgroundDrawable`/`BlurredBackgroundWithFadeDrawable` onto fast solid paths, and throttles auto-delete countdown timer updates to 60s when `>= 60s` remain.
+14. **Eliminate Scroll & Transition `RenderTarget`/`StencilAttachment` Spikes (`perf(gpu)`)**
+    - Disables `ActionBarLayout` `LAYER_TYPE_HARDWARE` swipe layers and full-screen rounded-corner `clipPath` during fragment transitions on low performance class, removes unconditional `ChatActivityEnterView` / `DialogCell` / collapsible-quote `ChatMessageCell` offscreen `saveLayerAlpha` FBOs and `clipPath` stencils, and replaces `RecyclerListView.getClipBackground()` `clipPath` + `drawRect` with direct `drawPath`.
 
 ---
 

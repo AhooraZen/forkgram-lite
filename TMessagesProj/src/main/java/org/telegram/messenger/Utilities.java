@@ -92,6 +92,7 @@ public class Utilities {
     public static native boolean copyBitmaps(Bitmap src, Bitmap dst);
     public static native int averageBitmapColor(Bitmap bitmap, int left, int top, int right, int bottom);
     public static native boolean drawReplyLinePattern(Bitmap bitmap, int color1, int color2, int color3, int barHeight, boolean hasColor3);
+    public static native boolean purgeNativeMemory();
 
     public static Bitmap stackBlurBitmapMax(Bitmap bitmap) {
         return stackBlurBitmapMax(bitmap, false);

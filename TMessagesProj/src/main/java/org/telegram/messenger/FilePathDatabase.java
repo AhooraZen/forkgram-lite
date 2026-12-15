@@ -129,6 +129,7 @@ public class FilePathDatabase {
             database.executeFast("PRAGMA temp_store = MEMORY").stepThis().dispose();
             database.executeFast("PRAGMA journal_mode = WAL").stepThis().dispose();
             database.executeFast("PRAGMA synchronous = NORMAL").stepThis().dispose();
+            database.executeFast("PRAGMA cache_size = -1000").stepThis().dispose();
 
             if (createTable) {
                 database.executeFast("CREATE TABLE paths(document_id INTEGER, dc_id INTEGER, type INTEGER, path TEXT, flags INTEGER, PRIMARY KEY(document_id, dc_id, type));").stepThis().dispose();
@@ -598,6 +599,21 @@ public class FilePathDatabase {
     private void postRunnable(Runnable runnable) {
         ensureQueueExist();
         dispatchQueue.postRunnable(runnable);
+    }
+
+    public void trimMemory() {
+        if (dispatchQueue == null) {
+            return;
+        }
+        postRunnable(() -> {
+            if (database != null) {
+                try {
+                    database.executeFast("PRAGMA shrink_memory").stepThis().dispose();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+        });
     }
 
     private void postToFrontRunnable(Runnable runnable) {

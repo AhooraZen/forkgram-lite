@@ -156,7 +156,7 @@ public class BitmapsCache {
     RandomAccessFile cachedFile;
     BitmapFactory.Options options;
 
-    private static int taskCounter;
+    private static volatile int taskCounter;
     private static CacheGeneratorSharedTools sharedTools;
 
     public static void incrementTaskCounter() {
@@ -175,6 +175,19 @@ public class BitmapsCache {
             });
         }
 
+    }
+
+    public static void trimMemory() {
+        sharedBuffers.clear();
+        cleanupScheduled = false;
+        if (taskCounter <= 0 && sharedTools != null && RLottieDrawable.lottieCacheGenerateQueue != null) {
+            RLottieDrawable.lottieCacheGenerateQueue.postRunnable(() -> {
+                if (taskCounter <= 0 && sharedTools != null) {
+                    sharedTools.release();
+                    sharedTools = null;
+                }
+            });
+        }
     }
 
     public void createCache() {

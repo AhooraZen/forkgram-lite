@@ -1,8 +1,14 @@
 #include <jni.h>
 #include <sys/stat.h>
 #include <climits>
+#include <dlfcn.h>
+#include <malloc.h>
 #include <unistd.h>
 #include <string>
+
+#ifndef M_PURGE
+#define M_PURGE (-101)
+#endif
 
 
 thread_local static char buf[PATH_MAX + 1];
@@ -17,6 +23,25 @@ extern "C" JNIEXPORT jstring Java_org_telegram_messenger_Utilities_readlink(JNIE
     }
     env->ReleaseStringUTFChars(path, fileName);
     return value;
+}
+
+extern "C" JNIEXPORT jboolean Java_org_telegram_messenger_Utilities_purgeNativeMemory(JNIEnv *env, jclass clazz) {
+    using MalloptFn = int (*)(int, int);
+    static MalloptFn mallopt_fn = []() -> MalloptFn {
+        void *sym = dlsym(RTLD_DEFAULT, "mallopt");
+        if (sym == nullptr) {
+            void *libc = dlopen("libc.so", RTLD_NOLOAD);
+            if (libc != nullptr) {
+                sym = dlsym(libc, "mallopt");
+                dlclose(libc);
+            }
+        }
+        return reinterpret_cast<MalloptFn>(sym);
+    }();
+    if (mallopt_fn != nullptr && mallopt_fn(M_PURGE, 0) == 1) {
+        return JNI_TRUE;
+    }
+    return JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jstring Java_org_telegram_messenger_Utilities_readlinkFd(JNIEnv *env, jclass clazz, int fd) {

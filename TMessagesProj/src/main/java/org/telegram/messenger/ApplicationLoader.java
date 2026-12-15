@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 
 
 import org.json.JSONObject;
+import org.telegram.messenger.utils.BitmapsCache;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.voip.VideoCapturerDevice;
 import org.telegram.tgnet.ConnectionsManager;
@@ -49,6 +50,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.Components.ItemOptions;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.IUpdateLayout;
 import org.telegram.ui.LauncherIconController;
 
@@ -511,15 +513,20 @@ public class ApplicationLoader extends Application {
         }
         try {
             if (level >= TRIM_MEMORY_UI_HIDDEN) {
-                ImageLoader.getInstance().clearMemory();
-            }
-            if (level >= TRIM_MEMORY_BACKGROUND) {
-                Emoji.clearMemory();
+                final boolean background = level >= TRIM_MEMORY_BACKGROUND;
+                ImageLoader.getInstance().trimMemory(background);
                 for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
                     if (UserConfig.getInstance(i).isClientActivated()) {
                         MessagesStorage.getInstance(i).trimMemory();
+                        FileLoader.getInstance(i).getFileDatabase().trimMemory();
                     }
                 }
+                if (background) {
+                    Emoji.clearMemory();
+                    RecyclerListView.trimAllPools();
+                    BitmapsCache.trimMemory();
+                }
+                Utilities.purgeNativeMemory();
             }
         } catch (Throwable ignore) {
         }

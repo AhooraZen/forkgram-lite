@@ -32,6 +32,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.TransitionDrawable;
 import android.os.Build;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
@@ -96,6 +97,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @SuppressWarnings("JavaReflectionMemberAccess")
 public class RecyclerListView extends RecyclerView implements IBlur3Capture {
@@ -190,6 +193,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private static int[] attributes;
     private static boolean gotAttributes;
+    private static final Set<RecyclerListView> activeInstances = Collections.newSetFromMap(new WeakHashMap<>());
 
     private boolean hiddenByEmptyView;
     public boolean fastScrollAnimationRunning;
@@ -1588,6 +1592,23 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         });
         addOnItemTouchListener(new RecyclerListViewItemClickListener(context));
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            activeInstances.add(this);
+        } else {
+            AndroidUtilities.runOnUIThread(() -> activeInstances.add(this));
+        }
+    }
+
+    public static void trimAllPools() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            AndroidUtilities.runOnUIThread(RecyclerListView::trimAllPools);
+            return;
+        }
+        for (RecyclerListView view : activeInstances) {
+            if (view != null && view.getAdapter() != null && (!view.isAttachedToWindow() || !view.isShown())) {
+                view.getRecycledViewPool().clear();
+            }
+        }
     }
 
     private Paint backgroundPaint;

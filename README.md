@@ -38,7 +38,7 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
    - Sets `DownloadController.canPreloadStories()` to `false`, disables story/video/music preloading in default presets, and defaults mobile preset to `defaultLow`.
    - Removes startup `TYPE_PREMIUM_STICKERS`, `checkFeaturedStickers`, `checkFeaturedEmoji`, `checkPremiumPromo`, `checkPremiumGiftStickers`, `checkTonGiftStickers`, `getAvailableEffects`, `BirthdayController.check`, `diceEmojies`, and `SelectAnimatedEmojiDialog.preload`.
 6. **Cached `arm64-v8a` GitHub Actions Workflow (`ci`)**
-   - `.github/workflows/build-lite.yml` builds `arm64-v8a` only on `ubuntu-24.04` with NDK, `prebuild/lib/arm64-v8a`, Rust/Cargo, `ccache`, and Gradle caching.
+   - `.github/workflows/build-lite.yml` builds `arm64-v8a` only on `ubuntu-24.04` with shallow checkout, NDK, `prebuild/lib/arm64-v8a`, Rust/Cargo, `~/.cache/ccache`, and Gradle `--build-cache` caching.
 7. **GPLv2 & Maintenance Docs (`docs`)**
 8. **Close Profile Blur Bypass, Scroll Overdraw & Ungated `RenderEffect`s (`perf(gpu)`)**
    - Closes `ProfileButtonsGlass` `captureIgnoresBlurSetting` bypass in `BaseFragmentSimpleGlass` and disables full-cell `DialogCell` `saveLayerAlpha` gradient ellipsizing on low perf class.
@@ -57,6 +57,9 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
     - Stops `EditTextBoldCursor` from routing 500ms cursor blinks into `Choreographer60FpsContent` (zero 60Hz VSYNC wakeups while idle in chat), gates `GlassEngine` scroll/animation invalidations when blur is disabled, forces transparent `BlurredBackgroundDrawable`/`BlurredBackgroundWithFadeDrawable` onto fast solid paths, and throttles auto-delete countdown timer updates to 60s when `>= 60s` remain.
 14. **Eliminate Scroll & Transition `RenderTarget`/`StencilAttachment` Spikes (`perf(gpu)`)**
     - Disables `ActionBarLayout` `LAYER_TYPE_HARDWARE` swipe layers and full-screen rounded-corner `clipPath` during fragment transitions on low performance class, removes unconditional `ChatActivityEnterView` / `DialogCell` / collapsible-quote `ChatMessageCell` offscreen `saveLayerAlpha` FBOs and `clipPath` stencils, and replaces `RecyclerListView.getClipBackground()` `clipPath` + `drawRect` with direct `drawPath`.
+15. **Cap RAM Caches & Evict on Background Trim (`perf(mem)`)**
+    - Caps `ImageLoader` caches on low performance class (`maxSize=12`, `canForce8888=false`, `wallpaperMemCache=cacheSize/8`, `lottieMemCache=4 MB`) and includes `wallpaperMemCache` in `clearMemory()`.
+    - Overrides `ApplicationLoader.onTrimMemory` to evict `ImageLoader` on `TRIM_MEMORY_UI_HIDDEN` and clear `Emoji.emojiBmp` + run `PRAGMA shrink_memory` across active accounts on `TRIM_MEMORY_BACKGROUND`; shrinks `MessagesStorage` SQLite `cache_size` to `-2000` (2 MB).
 
 ---
 

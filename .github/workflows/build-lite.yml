@@ -34,6 +34,7 @@ jobs:
       - name: Checkout repository with submodules
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           submodules: recursive
           persist-credentials: false
 
@@ -118,14 +119,19 @@ jobs:
       - name: Restore ccache for JNI CMake build
         uses: actions/cache@v4
         with:
-          path: ~/.ccache
+          path: ~/.cache/ccache
           key: ccache-arm64-${{ github.sha }}
           restore-keys: |
             ccache-arm64-
 
       - name: Configure ccache
         run: |
+          mkdir -p "$HOME/.cache/ccache"
+          ccache --set-config=cache_dir="$HOME/.cache/ccache"
           ccache --set-config=max_size=1G
+          ccache --set-config=base_dir="$PWD"
+          ccache --set-config=hash_dir=false
+          ccache --set-config=sloppiness=time_macros,pch_defines,include_file_mtime
           ccache --zero-stats
 
       - name: Setup Gradle cache
@@ -138,6 +144,7 @@ jobs:
         run: |
           {
             printf '\norg.gradle.workers.max=2\n'
+            printf 'org.gradle.caching=true\n'
             printf 'USER_REPO=%s\nCHECK_UPDATES=0\n' "$GITHUB_REPOSITORY"
             printf 'APP_ID=%s\nAPP_HASH=%s\n' "${APP_ID:-0}" "${APP_HASH:-0}"
           } >> gradle.properties
@@ -163,7 +170,7 @@ jobs:
           fi
           ./gradlew :TMessagesProj_App:assembleAfatRelease \
             -Parm64-v8a -PuseCcache=true -x buildNativeDeps \
-            --no-daemon --stacktrace "${SIGN_ARGS[@]}"
+            --build-cache --no-daemon --stacktrace "${SIGN_ARGS[@]}"
           ccache --show-stats
 
       - name: Verify APK metadata and package artifact

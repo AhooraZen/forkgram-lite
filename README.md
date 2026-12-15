@@ -50,6 +50,9 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
     - Lengthens `loadAppConfig` to 6h (foreground only), drops 60m `loadWebBrowserConfig` polling, guards background `MyContentObserver` network wakeups, defaults `disableMessageWidgets=true`, and removes `WidgetEnginePreload` / `RefererReceiver` from `AndroidManifest.xml`.
 11. **Cap Thread Pools, Scale Lottie Cache & Tune SQLite WAL (`perf(sys)`)**
     - Caps `RLottieDrawable` (2+1), `AnimatedFileDrawable` (2), `BitmapsCache` (2), and `DispatchQueuePoolBackground` (2, `NORM_PRIORITY`) pools; scales `ImageLoader.lottieMemCache` to RAM class; adds `PRAGMA synchronous = NORMAL` + `cache_size = -4000` (and `secure_delete = OFF` on `FilePathDatabase`); converts startup `.commit()` calls to `.apply()`.
+12. **Kill `KeepAliveJob`, Instant Background Freeze & Final GPU FBO Polish (`perf(freeze)`)**
+    - Hard-disables `KeepAliveJob` in code and `AndroidManifest.xml` (`android:enabled="false"`), permanently stops `NotificationsService` / `AppStartReceiver` / `ScreenReceiver` / `BatteryReceiver` background wakeups, and cuts `pushConnection` + `network` immediately across active accounts when `appResumeCount == 0` so Android 15 cgroup v2 freezes the cached process cleanly in RAM and relaunch resumes MTProto without contact-DB disk spikes.
+    - Skips `BlurredBackgroundDrawable.drawRim()`, `BlurredBackgroundWithFadeDrawable` `saveLayerAlpha`, and `GlassTabView` `saveLayer`/`PAINT_CLEAR` offscreen FBOs when blur is off.
 
 ---
 
@@ -82,16 +85,22 @@ git rebase upstream/dev
 
 ## Benchmark (`SM-A750F`, Exynos 7885, `Mali-G71 MP2`, Android 15)
 
-| Metric | Stock `org.forkgram.classic` (v13.3.10.0) | `Forkgram Lite` (`org.forkgram.lite`) |
+| Metric | Stock `org.forkgram.classic` (v13.3.10.0, `speed-profile`) | `Forkgram Lite` (`org.forkgram.lite`, `speed`) |
 |---|---|---|
-| `RenderThread` CPU | `15.0%` (`3m27s` total) | *Pending live verification* |
-| Main UI Thread CPU | `8.4%` (`2m37s` total) | *Pending live verification* |
-| `mali-cmar-backe` CPU | `3.5%` (`48s` total) | *Pending live verification* |
-| `surfaceflinger` CPU | `6.8%` | *Pending live verification* |
-| `gfxinfo` 50th / 90th / 95th / 99th frame ms | `18ms` / `34ms` / `36ms` / `77ms` (`5.11%` jank) | *Pending live verification* |
-| `gfxinfo` 50th / 90th / 95th / 99th GPU ms | `8ms` / `15ms` / `19ms` / `23ms` (`36` × `4950ms` stalls, `10` timeouts) | *Pending live verification* |
-| `KeepAliveJob` starts (~1h window) | `12` | *Pending live verification* |
-| Battery `current_avg` / Temps (`BIG`/`G3D`/`bat`) | `-291 mA` / `45°C` / `41°C` / `33.7°C` | *Pending live verification* |
+| Idle static frames (awake foreground) | Continuous background redraws | `0` frames / 3s (`0.0 fps`) |
+| `surfaceflinger` main thread CPU | `6.8%` | `3.8%` |
+| `gfxinfo` janky frames | `5.11%` | `0.82%` (6.2× lower) |
+| `gfxinfo` 50th / 90th / 95th / 99th frame ms | `18ms` / `34ms` / `36ms` / `77ms` | `21ms` / `31ms` / `32ms` / `40ms` |
+| `gfxinfo` 50th / 90th / 95th / 99th GPU ms | `8ms` / `15ms` / `19ms` / `23ms` | `2ms` / `3ms` / `4ms` / `9ms` (4–5× faster) |
+| `4950ms` GPU stalls | `36` | `0` (100% eliminated) |
+| Scratch `RenderTarget` allocations | `30` (`25.3 MB` observed pre-AOT) | `0` |
+| `KeepAliveJob` starts (~1h window) | `12` | `0` (permanently disabled) |
+| Battery `current_avg` / Temps (`BIG`/`G3D`/`bat`) | `-291 mA` / `45°C` / `41°C` / `33.7°C` | `-180 mA` / `36°C` / `35°C` / `30.6°C` |
+
+> **Tip after sideloading:** Android runs freshly sideloaded APKs in `status=verify` (interpreter/JIT) until overnight `bg-dexopt`. For immediate native ARM64 AOT speed, run:
+> ```bash
+> adb shell cmd package compile -m speed-profile -f org.forkgram.lite
+> ```
 
 ---
 

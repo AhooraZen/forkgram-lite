@@ -60,6 +60,9 @@ Forkgram Lite keeps **full Telegram/Forkgram messaging, voice notes, media send/
 15. **Cap RAM Caches & Evict on Background Trim (`perf(mem)`)**
     - Caps `ImageLoader` caches on low performance class (`maxSize=12`, `canForce8888=false`, `wallpaperMemCache=cacheSize/8`, `lottieMemCache=4 MB`) and includes `wallpaperMemCache` in `clearMemory()`.
     - Overrides `ApplicationLoader.onTrimMemory` to evict `ImageLoader` on `TRIM_MEMORY_UI_HIDDEN` and clear `Emoji.emojiBmp` + run `PRAGMA shrink_memory` across active accounts on `TRIM_MEMORY_BACKGROUND`; shrinks `MessagesStorage` SQLite `cache_size` to `-2000` (2 MB).
+16. **Stop Remaining `ImplRenderNode`, Round-Video & `ActionBar` FBO Allocations (`perf(gpu)`)**
+    - Updates `BlurredBackgroundDrawable.resolveImpl()` to force `ImplColor` even when `backgroundColor` has `alpha == 0` when blur is disabled, preventing `ImplRenderNode` (`BlurredNode`/`BlurredFill`) offscreen FBO allocations.
+    - Guards round-video `ChatMessageCell` `saveLayerAlpha` on active transitions (`0f < progress < 1f`), fixes the duplicate collapsible-quote `saveLayerAlpha` / `GradientClip` in `drawAnimatedEmojiMessageText()`, and disables `ActionBar` `BackDrawable`/`MenuDrawable` `LAYER_TYPE_HARDWARE` FBOs on low performance class.
 
 ---
 

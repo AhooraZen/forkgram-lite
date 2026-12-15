@@ -866,8 +866,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             }
         }
         final GlassSource unwrapped = getUnwrappedSource();
-        final boolean forceSolid = !getGlassSettings().isBlurEnabled && Color.alpha(backgroundColor) > 0 && !(unwrapped instanceof GlassSourceColor);
-        final boolean opaque = Color.alpha(backgroundColor) == 255 || forceSolid;
+        final boolean forceSolid = !getGlassSettings().isBlurEnabled && !(unwrapped instanceof GlassSourceColor);
+        final boolean opaque = Color.alpha(backgroundColor) == 255 || (!getGlassSettings().isBlurEnabled && Color.alpha(backgroundColor) > 0 && !(unwrapped instanceof GlassSourceColor));
         if (impl == null || implInvalidated || resolvedFor != unwrapped || resolvedOpaque != opaque) {
             implInvalidated = false;
             resolvedFor = unwrapped;

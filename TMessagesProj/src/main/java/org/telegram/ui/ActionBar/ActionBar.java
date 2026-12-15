@@ -481,7 +481,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // BackDrawable is expensive for render thread because it uses PathStencilCoverOp
 
         final Drawable drawable = backButtonImageView.getDrawable();
-        final int layerToSet = (drawable instanceof BackDrawable || drawable instanceof MenuDrawable) ?
+        final int layerToSet = (SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW
+                && (drawable instanceof BackDrawable || drawable instanceof MenuDrawable)) ?
                 View.LAYER_TYPE_HARDWARE :
                 View.LAYER_TYPE_NONE;
 

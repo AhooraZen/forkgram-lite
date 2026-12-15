@@ -1174,7 +1174,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
 
         withShadow = true;
-        if (isLayersLayout) {
+        final boolean clipLayers = isLayersLayout && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+        if (clipLayers) {
             canvas.save();
             final float r = dp(24);
             AndroidUtilities.rectTmp.set(0, 0, getWidth(), getHeight());
@@ -1183,7 +1184,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             canvas.clipPath(clipPath);
         }
         super.dispatchDraw(canvas);
-        if (isLayersLayout) {
+        if (clipLayers) {
             canvas.restore();
         }
     }
@@ -1219,7 +1220,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             bottomSheetTabsClip.clip(canvas, withShadow, isKeyboardVisible, getWidth(), (int) getY() + getHeight(), 1.0f);
             withShadow = false;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (translationX != 0 || overrideWidthOffset != -1)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSheet && (translationX != 0 || overrideWidthOffset != -1) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
             if (child == containerView) {
                 final WindowInsets insets = getRootWindowInsets();
                 if (insets != null) {
@@ -1512,7 +1513,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             presentingFragmentDescriptions = lastFragment.getThemeDescriptions();
         }
 
-        containerView.setLayerType(LAYER_TYPE_HARDWARE, null);
+        if (SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
+            containerView.setLayerType(LAYER_TYPE_HARDWARE, null);
+        }
 
         BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
         currentFragment.prepareFragmentToSlide(true, true);

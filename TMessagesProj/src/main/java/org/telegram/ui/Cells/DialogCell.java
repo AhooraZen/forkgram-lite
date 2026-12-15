@@ -4782,7 +4782,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 float alpha = 1f;
                 if (updateHelper.typingProgres > 0) {
                     alpha = (1f - updateHelper.typingProgres);
-                    canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * alpha), Canvas.ALL_SAVE_FLAG);
+                    if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                        canvas.save();
+                    } else {
+                        canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * alpha), Canvas.ALL_SAVE_FLAG);
+                    }
                     float top;
                     if (updateHelper.typingOutToTop) {
                         top = -dp(14) * updateHelper.typingProgres;
@@ -4814,15 +4818,18 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     //);
                     thumbImage[i].draw(canvas);
                     if (drawSpoiler[i]) {
-                        if (thumbPath == null) {
-                            thumbPath = new Path();
-                        } else {
-                            thumbPath.rewind();
-                        }
-                        thumbPath.addRoundRect(AndroidUtilities.rectTmp, thumbImage[i].getRoundRadius()[0], thumbImage[i].getRoundRadius()[1], Path.Direction.CW);
-
                         canvas.save();
-                        canvas.clipPath(thumbPath);
+                        if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                            canvas.clipRect(AndroidUtilities.rectTmp);
+                        } else {
+                            if (thumbPath == null) {
+                                thumbPath = new Path();
+                            } else {
+                                thumbPath.rewind();
+                            }
+                            thumbPath.addRoundRect(AndroidUtilities.rectTmp, thumbImage[i].getRoundRadius()[0], thumbImage[i].getRoundRadius()[1], Path.Direction.CW);
+                            canvas.clipPath(thumbPath);
+                        }
 
                         int sColor = Color.WHITE;
                         if (thumbSpoiler == null) {
@@ -4831,7 +4838,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         thumbSpoiler.setColor(ColorUtils.setAlphaComponent(sColor, (int) (Color.alpha(sColor) * 0.325f)));
                         thumbSpoiler.setBounds((int) thumbImage[i].getImageX(), (int) thumbImage[i].getImageY(), (int) thumbImage[i].getImageX2(), (int) thumbImage[i].getImageY2());
                         thumbSpoiler.draw(canvas);
-                        needInvalidate = true;
+                        if (LiteMode.isEnabled(LiteMode.FLAG_CHAT_SPOILER)) {
+                            needInvalidate = true;
+                        }
 
                         canvas.restore();
                     }
@@ -4868,15 +4877,20 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         if (drawAvatar && (!(isTopic && forumTopic != null && forumTopic.id == 1) || archivedChatsDrawable == null || !archivedChatsDrawable.isDraw())) {
             if (drawMonoforumAvatar) {
-                if (bubbleClip == null) {
-                    bubbleClip = new PhotoBubbleClip();
+                if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                    avatarImage.setImageCoords(storyParams.originalAvatarRect);
+                    avatarImage.draw(canvas);
+                } else {
+                    if (bubbleClip == null) {
+                        bubbleClip = new PhotoBubbleClip();
+                    }
+                    bubbleClip.setBounds((int) storyParams.originalAvatarRect.centerX(), (int) storyParams.originalAvatarRect.centerY(), (int) (storyParams.originalAvatarRect.width() / 2));
+                    canvas.save();
+                    canvas.clipPath(bubbleClip);
+                    avatarImage.setImageCoords(storyParams.originalAvatarRect);
+                    avatarImage.draw(canvas);
+                    canvas.restore();
                 }
-                bubbleClip.setBounds((int) storyParams.originalAvatarRect.centerX(), (int) storyParams.originalAvatarRect.centerY(), (int) (storyParams.originalAvatarRect.width() / 2));
-                canvas.save();
-                canvas.clipPath(bubbleClip);
-                avatarImage.setImageCoords(storyParams.originalAvatarRect);
-                avatarImage.draw(canvas);
-                canvas.restore();
             } else if (drawCommunityAvatar) {
                 DrawableUtils.setBounds(avatarImage,
                     storyParams.originalAvatarRect.centerX() + dpf2(1),

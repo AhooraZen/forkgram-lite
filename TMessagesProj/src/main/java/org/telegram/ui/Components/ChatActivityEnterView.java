@@ -8453,7 +8453,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             protected void onDraw(Canvas canvas) {
                 // [DICTATION] scrolled text: the first visible line dissolves over one line height instead of being sliced
-                final boolean fade = dictTopFade && getScrollY() > 0 && getLayout() != null;
+                final boolean fade = dictTopFade && getScrollY() > 0 && getLayout() != null && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
                 int sc = -1;
                 if (fade) {
                     sc = canvas.saveLayer(-dp(4), getScrollY() - dp(48), getWidth() + dp(4), getScrollY() + getHeight() + dp(48), null);
@@ -20497,7 +20497,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         protected void onDraw(@NonNull Canvas canvas) {
             final int saved = canvas.save();
 
-            if (!isNewDesignSendButton) {
+            final boolean needLayer = !isNewDesignSendButton && !locked && count.isNotEmpty() > 0;
+            if (needLayer) {
                 canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), 0xFF, Canvas.ALL_SAVE_FLAG);
             }
             updateColors();
@@ -20712,7 +20713,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 emojiDrawable.draw(canvas);
             }
 
-            if (!isNewDesignSendButton) {
+            if (needLayer) {
                 canvas.restore();
             }
 
@@ -20892,6 +20893,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public boolean drawMessageEditText(Canvas canvas, Utilities.Callback0Return<Boolean> drawChild) {
+        if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+            return drawChild.run();
+        }
         float topAlpha = topGradientAlpha.set(messageEditText.canScrollVertically(-1));
         float bottomAlpha = bottomGradientAlpha.set(messageEditText.canScrollVertically(1));
         if (topAlpha <= 0 && bottomAlpha <= 0) {

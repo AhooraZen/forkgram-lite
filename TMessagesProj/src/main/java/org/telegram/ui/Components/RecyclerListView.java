@@ -3916,7 +3916,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void clipChild(Canvas canvas, View child) {
-        if (bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
+        if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW || bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
             return;
 
         boolean prev, next;
@@ -4050,9 +4050,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             public void draw(@NonNull Canvas canvas) {
                 canvas.save();
                 canvas.translate(-child.getX(), -child.getY());
-                canvas.clipPath(clipPath);
                 paint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), paint.getAlpha()));
-                canvas.drawRect(rect, paint);
+                canvas.drawPath(clipPath, paint);
                 canvas.restore();
             }
 

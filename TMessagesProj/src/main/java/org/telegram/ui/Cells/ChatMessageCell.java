@@ -14219,7 +14219,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     Theme.chat_quoteTextPaint.linkColor =
                     Theme.chat_msgTextPaint.linkColor = currentMessageObject.isOutOwner() ? Theme.getColor(Theme.key_chat_messageLinkOut, resourcesProvider) : quoteLine.getColor();
 
-                    if (block.quoteCollapse && block.height > block.collapsedHeight) {
+                    if (block.quoteCollapse && block.height > block.collapsedHeight && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
                         collapsed = block.collapsed(transitionParams);
 
                         if (quoteArrow == null) {
@@ -14243,7 +14243,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         quoteArrow.draw(canvas);
                         canvas.restore();
 
-                        canvas.saveLayerAlpha(blockRtl, 0, width + blockRtl, block.height(transitionParams) - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
+                        if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                            canvas.clipRect(blockRtl, 0, width + blockRtl, block.height(transitionParams) - 1);
+                        } else {
+                            canvas.saveLayerAlpha(blockRtl, 0, width + blockRtl, block.height(transitionParams) - 1, 0xFF, Canvas.ALL_SAVE_FLAG);
+                        }
                     }
                 } else {
                     Theme.chat_msgGameTextPaint.linkColor =
@@ -14336,7 +14340,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
-                if (block.quoteCollapse && block.height > block.collapsedHeight) {
+                if (block.quoteCollapse && block.height > block.collapsedHeight && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
                     if (clip == null) {
                         clip = new GradientClip();
                     }
@@ -22173,7 +22177,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (groupMedia != null) {
                 groupMedia.drawBlurRect(canvas, rect, r, .5f * timeAlpha * alpha);
             } else if (!currentMessageObject.isQuickReply()) {
-                if (currentMessageObject.hasMediaSpoilers() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
+                if (currentMessageObject.hasMediaSpoilers() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW) {
                     rectPath.rewind();
                     rectPath.addRoundRect(rect, r, r, Path.Direction.CW);
                     canvas.save();
@@ -24858,7 +24862,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (progress > 0) {
             final int[] r = photoImage.getRoundRadius();
             canvas.save();
-            if (r[0] <= 0 && r[1] <= 0 && r[2] <= 0 && r[3] <= 0) {
+            if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW || (r[0] <= 0 && r[1] <= 0 && r[2] <= 0 && r[3] <= 0)) {
                 canvas.clipRect(photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageX2(), photoImage.getImageY2());
             } else {
                 if (photoImageClipPath == null) {

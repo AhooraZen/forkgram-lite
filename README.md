@@ -105,6 +105,8 @@ git rebase upstream/dev
 | `4950ms` GPU stalls | `36` | `0` (100% eliminated) |
 | Scratch `RenderTarget` allocations | `30` (`25.3 MB` observed pre-AOT) | `0` |
 | `KeepAliveJob` starts (~1h window) | `12` | `0` (permanently disabled) |
+| Background idle CPU / TCP sockets | Active push/keepalive wakeups | `0%` CPU / `0` TCP sockets |
+| RAM (`Total PSS` / `Private Dirty`, Round 3 -> 6) | `453.4 MB` / `344.9 MB` (pre-trim) | `285.9 MB` (`268.9 MB` bg) / `148.7 MB` bg |
 | Battery `current_avg` / Temps (`BIG`/`G3D`/`bat`) | `-291 mA` / `45°C` / `41°C` / `33.7°C` | `-180 mA` / `36°C` / `35°C` / `30.6°C` |
 
 > **Tip after sideloading:** Android runs freshly sideloaded APKs in `status=verify` (interpreter/JIT) until overnight `bg-dexopt`. For immediate native ARM64 AOT speed, run:

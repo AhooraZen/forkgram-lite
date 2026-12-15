@@ -2120,7 +2120,10 @@ public class ImageLoader {
 
         int memoryClass = ((ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryClass();
         int maxSize;
-        if (canForce8888 = memoryClass >= 192) {
+        if (SharedConfig.deviceIsLow()) {
+            canForce8888 = false;
+            maxSize = 12;
+        } else if (canForce8888 = memoryClass >= 192) {
             maxSize = 30;
         } else {
             maxSize = 15;
@@ -2174,14 +2177,14 @@ public class ImageLoader {
                 }
             }
         };
-        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / 4) {
+        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / (SharedConfig.deviceIsLow() ? 8 : 4)) {
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
                 return sizeOfBitmapDrawable(value);
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : Math.min(512 * 512 * 2 * 4 * 5, Math.max(4 * 1024 * 1024, cacheSize / 3))) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : (SharedConfig.deviceIsLow() ? 4 * 1024 * 1024 : Math.min(512 * 512 * 2 * 4 * 5, Math.max(4 * 1024 * 1024, cacheSize / 3)))) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
@@ -2837,6 +2840,7 @@ public class ImageLoader {
     public void clearMemory() {
         smallImagesMemCache.evictAll();
         memCache.evictAll();
+        wallpaperMemCache.evictAll();
         lottieMemCache.evictAll();
     }
 

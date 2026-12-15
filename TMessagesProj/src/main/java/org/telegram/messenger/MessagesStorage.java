@@ -238,6 +238,18 @@ public class MessagesStorage extends BaseController {
         secretG = value;
     }
 
+    public void trimMemory() {
+        storageQueue.postRunnable(() -> {
+            if (database != null) {
+                try {
+                    database.executeFast("PRAGMA shrink_memory").stepThis().dispose();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+        });
+    }
+
     public MessagesStorage(int instance) {
         super(instance);
         storageQueue = new DispatchQueue2("storageQueue_" + instance);
@@ -337,7 +349,7 @@ public class MessagesStorage extends BaseController {
             database.executeFast("PRAGMA temp_store = MEMORY").stepThis().dispose();
             database.executeFast("PRAGMA journal_mode = WAL").stepThis().dispose();
             database.executeFast("PRAGMA synchronous = NORMAL").stepThis().dispose();
-            database.executeFast("PRAGMA cache_size = -4000").stepThis().dispose();
+            database.executeFast("PRAGMA cache_size = -2000").stepThis().dispose();
             database.executeFast("PRAGMA journal_size_limit = 10485760").stepThis().dispose();
 
             if (createTable) {

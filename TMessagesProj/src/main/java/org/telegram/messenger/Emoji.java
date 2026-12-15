@@ -108,6 +108,17 @@ public class Emoji {
         }
     }
 
+    public static void clearMemory() {
+        for (int a = 0; a < emojiBmp.length; a++) {
+            Bitmap[] page = emojiBmp[a];
+            if (page != null) {
+                for (int b = 0; b < page.length; b++) {
+                    page[b] = null;
+                }
+            }
+        }
+    }
+
     private static int memoryUsage;
 
     private static void loadEmoji(final byte page, final short page2) {

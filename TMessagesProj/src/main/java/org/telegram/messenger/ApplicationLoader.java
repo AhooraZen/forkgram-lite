@@ -502,6 +502,28 @@ public class ApplicationLoader extends Application {
             e.printStackTrace();
         }
     }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
+            return;
+        }
+        try {
+            if (level >= TRIM_MEMORY_UI_HIDDEN) {
+                ImageLoader.getInstance().clearMemory();
+            }
+            if (level >= TRIM_MEMORY_BACKGROUND) {
+                Emoji.clearMemory();
+                for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
+                    if (UserConfig.getInstance(i).isClientActivated()) {
+                        MessagesStorage.getInstance(i).trimMemory();
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
     private void initPushServices() {
         AndroidUtilities.runOnUIThread(() -> {
             if (getPushProvider().hasServices()) {

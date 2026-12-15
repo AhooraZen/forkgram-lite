@@ -36032,6 +36032,16 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void saveMessageToGallery(MessageObject messageObject) {
+        saveMessageToGallery(messageObject, null, null);
+    }
+
+    private void saveMessageToGallery(MessageObject messageObject, Utilities.Callback<Uri> onSaved, Runnable onFailed) {
+        if (messageObject == null || getParentActivity() == null) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
+            return;
+        }
         String path = messageObject.messageOwner.attachPath;
         if (!TextUtils.isEmpty(path)) {
             File temp = new File(path);
@@ -36045,10 +36055,13 @@ public class ChatActivity extends BaseFragment implements
                 path = f.getPath();
             }
         }
-        if (TextUtils.isEmpty(path) && messageObject.cachedQuality != null && messageObject.cachedQuality.isCached()) {
-            File f = new File(messageObject.cachedQuality.uri.getPath());
-            if (f != null && f.exists()) {
-                path = f.getPath();
+        if (TextUtils.isEmpty(path) && messageObject.cachedQuality != null && messageObject.cachedQuality.isCached() && messageObject.cachedQuality.uri != null) {
+            String cachedPath = messageObject.cachedQuality.uri.getPath();
+            if (!TextUtils.isEmpty(cachedPath)) {
+                File f = new File(cachedPath);
+                if (f.exists()) {
+                    path = f.getPath();
+                }
             }
         }
         if (TextUtils.isEmpty(path) && messageObject.qualityToSave != null) {
@@ -36058,6 +36071,9 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         if (TextUtils.isEmpty(path)) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
             return;
         }
         if (messageObject.isLivePhoto()) {
@@ -36075,11 +36091,11 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
             if (!TextUtils.isEmpty(videoPath)) {
-                MediaController.saveFile(path, videoPath, getParentActivity(), null);
+                MediaController.saveFile(path, videoPath, getParentActivity(), onSaved, onFailed);
                 return;
             }
         }
-        MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
+        MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null, onSaved, onFailed, true);
     }
 
     private void processSelectedOption(int option) {
@@ -36216,11 +36232,13 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
                 if (selectedObjectGroup != null) {
-                    int filesAmount = selectedObjectGroup.messages.size();
+                    final int filesAmount = selectedObjectGroup.messages.size();
+                    if (filesAmount <= 0) {
+                        break;
+                    }
                     boolean allPhotos = true, allVideos = true;
                     for (int a = 0; a < filesAmount; a++) {
                         MessageObject messageObject = selectedObjectGroup.messages.get(a);
-                        saveMessageToGallery(messageObject);
                         allPhotos &= messageObject.isPhoto();
                         allVideos &= messageObject.isVideo();
                     }
@@ -36232,12 +36250,42 @@ public class ChatActivity extends BaseFragment implements
                     } else {
                         fileType = BulletinFactory.FileType.MEDIA;
                     }
-                    BulletinFactory.of(this).createDownloadBulletin(fileType, filesAmount, themeDelegate).show();
-                } else {
-                    saveMessageToGallery(selectedObject);
-                    if (getParentActivity() != null) {
-                        BulletinFactory.of(this).createDownloadBulletin(selectedObject.isLivePhoto() ? BulletinFactory.FileType.LIVEPHOTO : (selectedObject.isVideo() ? BulletinFactory.FileType.VIDEO : BulletinFactory.FileType.PHOTO), themeDelegate).show();
+                    final int[] completed = new int[1];
+                    final int[] succeeded = new int[1];
+                    final boolean[] dispatchDone = new boolean[1];
+                    final Runnable checkDone = () -> {
+                        if (dispatchDone[0] && completed[0] == filesAmount && getParentActivity() != null) {
+                            if (succeeded[0] > 0) {
+                                BulletinFactory.of(this).createDownloadBulletin(fileType, succeeded[0], themeDelegate).show();
+                            } else {
+                                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred), themeDelegate).show();
+                            }
+                        }
+                    };
+                    for (int a = 0; a < filesAmount; a++) {
+                        MessageObject messageObject = selectedObjectGroup.messages.get(a);
+                        saveMessageToGallery(messageObject, uri -> {
+                            succeeded[0]++;
+                            completed[0]++;
+                            checkDone.run();
+                        }, () -> {
+                            completed[0]++;
+                            checkDone.run();
+                        });
                     }
+                    dispatchDone[0] = true;
+                    checkDone.run();
+                } else {
+                    final MessageObject targetObject = selectedObject;
+                    saveMessageToGallery(targetObject, uri -> {
+                        if (getParentActivity() != null) {
+                            BulletinFactory.of(this).createDownloadBulletin(targetObject.isLivePhoto() ? BulletinFactory.FileType.LIVEPHOTO : (targetObject.isVideo() ? BulletinFactory.FileType.VIDEO : BulletinFactory.FileType.PHOTO), themeDelegate).show();
+                        }
+                    }, () -> {
+                        if (getParentActivity() != null) {
+                            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred), themeDelegate).show();
+                        }
+                    });
                 }
                 break;
             }

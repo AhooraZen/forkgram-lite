@@ -6101,19 +6101,29 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public static void saveFile(String fullPath, Context context, final int type, final String name, final String mime, final Utilities.Callback<Uri> onSaved, boolean showProgress) {
+        saveFile(fullPath, context, type, name, mime, onSaved, null, showProgress);
+    }
+
+    public static void saveFile(String fullPath, Context context, final int type, final String name, final String mime, final Utilities.Callback<Uri> onSaved, final Runnable onFailed, boolean showProgress) {
         if (fullPath == null || context == null) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
             return;
         }
 
         File file = null;
         if (!TextUtils.isEmpty(fullPath)) {
             file = new File(fullPath);
-            if (!file.exists() || AndroidUtilities.isInternalUri(Uri.fromFile(file))) {
+            if (!file.exists() || (AndroidUtilities.isInternalUri(Uri.fromFile(file)) && !AndroidUtilities.isSafeMediaCacheFile(file))) {
                 file = null;
             }
         }
 
         if (file == null) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
             return;
         }
 
@@ -6123,7 +6133,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
             AlertDialog progressDialog = null;
             final boolean[] finished = new boolean[1];
-            if (context != null && type != 0) {
+            if (showProgress && context != null && type != 0) {
                 try {
                     final AlertDialog dialog = new AlertDialog(context, AlertDialog.ALERT_TYPE_LOADING);
                     dialog.setMessage(LocaleController.getString(R.string.Loading));
@@ -6144,9 +6154,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             final AlertDialog finalProgress = progressDialog;
 
             new Thread(() -> {
+                Uri uri = null;
+                boolean result = false;
                 try {
-                    Uri uri;
-                    boolean result = true;
                     if (Build.VERSION.SDK_INT >= 29) {
                         uri = saveFileInternal(type, sourceFile, null);
                         result = uri != null;
@@ -6189,21 +6199,30 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                         if (!destFile.exists()) {
                             destFile.createNewFile();
                         }
+                        result = true;
                         long lastProgress = System.currentTimeMillis() - 500;
                         try (FileInputStream inputStream = new FileInputStream(sourceFile); FileChannel source = inputStream.getChannel(); FileChannel destination = new FileOutputStream(destFile).getChannel()) {
                             long size = source.size();
                             try {
                                 @SuppressLint("DiscouragedPrivateApi") Method getInt = FileDescriptor.class.getDeclaredMethod("getInt$");
                                 int fdint = (Integer) getInt.invoke(inputStream.getFD());
-                                if (AndroidUtilities.isInternalUri(fdint)) {
+                                if (AndroidUtilities.isInternalUri(fdint) && !AndroidUtilities.isSafeMediaCacheFd(fdint)) {
+                                    destFile.delete();
                                     if (finalProgress != null) {
                                         AndroidUtilities.runOnUIThread(() -> {
                                             try {
-                                                finalProgress.dismiss();
+                                                if (finalProgress.isShowing()) {
+                                                    finalProgress.dismiss();
+                                                } else {
+                                                    finished[0] = true;
+                                                }
                                             } catch (Exception e) {
                                                 FileLog.e(e);
                                             }
                                         });
+                                    }
+                                    if (onFailed != null) {
+                                        AndroidUtilities.runOnUIThread(onFailed);
                                     }
                                     return;
                                 }
@@ -6244,14 +6263,20 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                             } else {
                                 AndroidUtilities.addMediaToGallery(destFile.getAbsoluteFile());
                             }
+                            uri = Uri.fromFile(destFile);
                         }
-                        uri = Uri.fromFile(destFile);
-                    }
-                    if (result && onSaved != null) {
-                        AndroidUtilities.runOnUIThread(() -> onSaved.run(uri));
                     }
                 } catch (Exception e) {
                     FileLog.e(e);
+                    result = false;
+                }
+                if (result && uri != null) {
+                    if (onSaved != null) {
+                        final Uri finalUri = uri;
+                        AndroidUtilities.runOnUIThread(() -> onSaved.run(finalUri));
+                    }
+                } else if (onFailed != null) {
+                    AndroidUtilities.runOnUIThread(onFailed);
                 }
                 if (finalProgress != null) {
                     AndroidUtilities.runOnUIThread(() -> {
@@ -6267,20 +6292,33 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     });
                 }
             }).start();
+        } else if (onFailed != null) {
+            AndroidUtilities.runOnUIThread(onFailed);
         }
     }
 
     public static void saveFile(String fullPath, String liveVideoPath, Context context, final Utilities.Callback<Uri> onSaved) {
+        saveFile(fullPath, liveVideoPath, context, onSaved, null);
+    }
+
+    public static void saveFile(String fullPath, String liveVideoPath, Context context, final Utilities.Callback<Uri> onSaved, final Runnable onFailed) {
         if (TextUtils.isEmpty(fullPath) || TextUtils.isEmpty(liveVideoPath) || context == null) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
             return;
         }
         final File photoFile = new File(fullPath);
         final File videoFile = new File(liveVideoPath);
         if (!photoFile.exists() || !videoFile.exists()) {
-            saveFile(fullPath, context, 0, null, null, onSaved);
+            saveFile(fullPath, context, 0, null, null, onSaved, onFailed, true);
             return;
         }
-        if (AndroidUtilities.isInternalUri(Uri.fromFile(photoFile)) || AndroidUtilities.isInternalUri(Uri.fromFile(videoFile))) {
+        if ((AndroidUtilities.isInternalUri(Uri.fromFile(photoFile)) && !AndroidUtilities.isSafeMediaCacheFile(photoFile))
+                || (AndroidUtilities.isInternalUri(Uri.fromFile(videoFile)) && !AndroidUtilities.isSafeMediaCacheFile(videoFile))) {
+            if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
+            }
             return;
         }
 
@@ -6324,6 +6362,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                             if (os != null) {
                                 writeMotionPhoto(photoFile, videoFile, os, cancelled);
                                 ok = !cancelled[0];
+                            } else {
+                                FileLog.e("MediaController.saveFile(livePhoto): openOutputStream returned null for " + dst);
                             }
                         }
                         if (ok) {
@@ -6354,9 +6394,13 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             } catch (Exception e) {
                 FileLog.e(e);
             }
-            if (ok && onSaved != null) {
-                final Uri finalUri = savedUri;
-                AndroidUtilities.runOnUIThread(() -> onSaved.run(finalUri));
+            if (ok && savedUri != null) {
+                if (onSaved != null) {
+                    final Uri finalUri = savedUri;
+                    AndroidUtilities.runOnUIThread(() -> onSaved.run(finalUri));
+                }
+            } else if (onFailed != null) {
+                AndroidUtilities.runOnUIThread(onFailed);
             }
             if (finalProgress != null) {
                 AndroidUtilities.runOnUIThread(() -> {
@@ -6549,19 +6593,33 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
             Uri dstUri = ApplicationLoader.applicationContext.getContentResolver().insert(uriToInsert, contentValues);
             if (dstUri != null) {
-                boolean copied = false;
+                long copiedBytes = 0;
                 try (FileInputStream fileInputStream = new FileInputStream(sourceFile);
                      OutputStream outputStream = ApplicationLoader.applicationContext.getContentResolver().openOutputStream(dstUri, "w")) {
                     if (outputStream != null) {
-                        AndroidUtilities.copyFile(fileInputStream, outputStream);
-                        copied = true;
+                        byte[] buf = new byte[4096];
+                        int len;
+                        while ((len = fileInputStream.read(buf)) > 0) {
+                            Thread.yield();
+                            outputStream.write(buf, 0, len);
+                            copiedBytes += len;
+                        }
+                        outputStream.flush();
+                    } else {
+                        FileLog.e("MediaController.saveFileInternal: openOutputStream returned null for " + dstUri);
                     }
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    copiedBytes = 0;
                 }
-                if (!copied) {
+                if (copiedBytes <= 0) {
+                    FileLog.e("MediaController.saveFileInternal: copiedBytes <= 0 for " + sourceFile);
                     deleteMediaUri(dstUri);
                     return null;
                 }
                 finishPendingMediaUri(dstUri);
+            } else {
+                FileLog.e("MediaController.saveFileInternal: MediaStore insert returned null for " + uriToInsert);
             }
             return dstUri;
         } catch (Exception e) {

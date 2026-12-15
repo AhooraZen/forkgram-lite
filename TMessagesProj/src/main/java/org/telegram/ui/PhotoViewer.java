@@ -5063,12 +5063,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         if (isLivePhoto) {
                             if (f != null && f.exists() && videoFileForLivePhoto != null && videoFileForLivePhoto.exists()) {
-                                MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, false, true, 0xf9222222, 0xffffffff).show());
+                                MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, false, true, 0xf9222222, 0xffffffff).show(), () -> BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred)).show());
                             } else {
                                 showDownloadAlert();
                             }
                         } else if (f != null && f.exists()) {
-                            MediaController.saveFile(f.toString(), parentActivity, isVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isVideo, 0xf9222222, 0xffffffff).show());
+                            MediaController.saveFile(f.toString(), parentActivity, isVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isVideo, 0xf9222222, 0xffffffff).show(), () -> BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred)).show(), true);
                         } else {
                             showDownloadAlert();
                         }
@@ -5121,24 +5121,38 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                                     if (isThisLivePhoto) {
                                         if (f != null && f.exists() && videoFileForLivePhoto != null && videoFileForLivePhoto.exists()) {
-                                            MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, false, true, 0xf9222222, 0xffffffff).show());
+                                            MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, false, true, 0xf9222222, 0xffffffff).show(), () -> BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred)).show());
                                         } else {
                                             showDownloadAlert();
                                         }
                                     } else if (f != null && f.exists()) {
-                                        MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isThisVideo, 0xf9222222, 0xffffffff).show());
+                                        MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isThisVideo, 0xf9222222, 0xffffffff).show(), () -> BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred)).show(), true);
                                     } else {
                                         showDownloadAlert();
                                     }
                                 })
                                 .setPositiveButton((!hasVideo && !hasLivePhoto) ? LocaleController.formatPluralString("AllNPhotos", msgs.size()) : LocaleController.formatPluralString("AllNMedia", msgs.size()), (di, a) -> {
                                     final int[] count = new int[1];
-                                    final int[] done = new int[1];
-                                    Runnable bulletin = () -> {
-                                        done[0]++;
-                                        if (done[0] == count[0]) {
-                                            BulletinFactory.createSaveMediaToGalleryBulletin(containerView, count[0], hasVideo, hasPhoto, hasLivePhoto, 0xf9222222, 0xffffffff).show();
+                                    final int[] completed = new int[1];
+                                    final int[] succeeded = new int[1];
+                                    final boolean[] dispatchDone = new boolean[1];
+                                    Runnable checkDone = () -> {
+                                        if (dispatchDone[0] && completed[0] == count[0]) {
+                                            if (succeeded[0] > 0) {
+                                                BulletinFactory.createSaveMediaToGalleryBulletin(containerView, succeeded[0], hasVideo, hasPhoto, hasLivePhoto, 0xf9222222, 0xffffffff).show();
+                                            } else {
+                                                BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(getString(R.string.ErrorOccurred)).show();
+                                            }
                                         }
+                                    };
+                                    Utilities.Callback<Uri> onSavedItem = uri -> {
+                                        succeeded[0]++;
+                                        completed[0]++;
+                                        checkDone.run();
+                                    };
+                                    Runnable onFailedItem = () -> {
+                                        completed[0]++;
+                                        checkDone.run();
                                     };
                                     for (int i = 0; i < msgs.size(); ++i) {
                                         MessageObject msg = msgs.get(i);
@@ -5170,14 +5184,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                         if (isThisLivePhoto && f != null && f.exists()) {
                                             count[0]++;
                                             if (videoFileForLivePhoto != null && videoFileForLivePhoto.exists()) {
-                                                MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> AndroidUtilities.runOnUIThread(bulletin));
+                                                MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, onSavedItem, onFailedItem);
                                             } else {
-                                                MediaController.saveFile(f.toString(), parentActivity, 0, null, null, uri -> AndroidUtilities.runOnUIThread(bulletin));
+                                                MediaController.saveFile(f.toString(), parentActivity, 0, null, null, onSavedItem, onFailedItem, true);
                                             }
                                         } else if (!isThisLivePhoto && f != null && f.exists()) {
                                             count[0]++;
-                                            MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, uri -> AndroidUtilities.runOnUIThread(bulletin));
+                                            MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, onSavedItem, onFailedItem, true);
                                         }
+                                    }
+                                    dispatchDone[0] = true;
+                                    if (count[0] == 0) {
+                                        showDownloadAlert();
+                                    } else {
+                                        checkDone.run();
                                     }
                                 })
                                 .setNeutralButton(getString("Cancel", R.string.Cancel), (di, a) -> {

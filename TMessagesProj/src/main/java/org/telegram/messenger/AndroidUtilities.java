@@ -1941,6 +1941,104 @@ public class AndroidUtilities {
         return isInternalUri(null, fd);
     }
 
+    public static boolean isSafeMediaCacheFd(int fd) {
+        if (fd < 0) {
+            return false;
+        }
+        String pathString = "";
+        int tries = 0;
+        while (true) {
+            if (pathString != null && pathString.length() > 4096) {
+                return false;
+            }
+            String newPath;
+            try {
+                newPath = Utilities.readlinkFd(fd);
+            } catch (Throwable e) {
+                return false;
+            }
+            if (newPath == null || newPath.equals(pathString)) {
+                break;
+            }
+            pathString = newPath;
+            tries++;
+            if (tries >= 10) {
+                return false;
+            }
+        }
+        if (TextUtils.isEmpty(pathString)) {
+            return false;
+        }
+        return isSafeMediaCacheFile(new File(pathString));
+    }
+
+    public static boolean isSafeMediaCacheFile(File file) {
+        if (file == null || ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        final String canonicalPath;
+        try {
+            canonicalPath = file.getCanonicalPath();
+        } catch (Exception e) {
+            return false;
+        }
+        if (TextUtils.isEmpty(canonicalPath)) {
+            return false;
+        }
+        final String lower = canonicalPath.toLowerCase(Locale.US);
+        if (lower.contains("/voip_logs/")
+                || lower.contains("/databases/")
+                || lower.contains("/shared_prefs/")
+                || lower.contains("/no_backup/")
+                || lower.endsWith(".db")
+                || lower.endsWith(".db-wal")
+                || lower.endsWith(".db-shm")
+                || lower.endsWith(".dat")
+                || lower.endsWith(".xml")
+                || lower.endsWith(".bin")) {
+            return false;
+        }
+        final File[] allowedRoots = new File[]{
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_CACHE),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_IMAGE),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_IMAGE_PUBLIC),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_VIDEO),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_VIDEO_PUBLIC),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_AUDIO),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_DOCUMENT),
+            safeCheckMediaDirectory(FileLoader.MEDIA_DIR_FILES),
+            ApplicationLoader.applicationContext.getCacheDir(),
+            ApplicationLoader.applicationContext.getFilesDir() != null ? new File(ApplicationLoader.applicationContext.getFilesDir(), "cache") : null
+        };
+        for (File root : allowedRoots) {
+            if (root == null) {
+                continue;
+            }
+            try {
+                String rootCanonical = root.getCanonicalPath();
+                if (TextUtils.isEmpty(rootCanonical)) {
+                    continue;
+                }
+                if (!rootCanonical.endsWith(File.separator)) {
+                    rootCanonical += File.separator;
+                }
+                if (canonicalPath.startsWith(rootCanonical)) {
+                    return true;
+                }
+            } catch (Exception ignore) {
+            }
+        }
+        return false;
+    }
+
+    private static File safeCheckMediaDirectory(int type) {
+        try {
+            return FileLoader.checkDirectory(type);
+        } catch (Throwable ignore) {
+            return null;
+        }
+    }
+
     private static boolean isInternalUri(Uri uri, int fd) {
         String pathString;
         if (uri != null) {

@@ -337,9 +337,11 @@ public class GlassEngine {
             flags |= FLAG_INVALIDATED_THEMED;
         }
 
-        for (RecyclerListView recyclerListView : recyclerListViews) {
-            if (recyclerListView.isAnimating()) {
-                otherGenerationId++;
+        if (glassSettings.isBlurEnabled) {
+            for (RecyclerListView recyclerListView : recyclerListViews) {
+                if (recyclerListView.isAnimating()) {
+                    otherGenerationId++;
+                }
             }
         }
 
@@ -429,8 +431,9 @@ public class GlassEngine {
             }
 
             final boolean invalidateAll = BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_POSITIONS);
-            final boolean invalidateScroll = BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_SCROLL)
-                || BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_SCROLL_EDGES);
+            final boolean invalidateScroll = glassSettings.isBlurEnabled
+                && (BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_SCROLL)
+                || BitwiseUtils.hasFlag(flags, FLAG_INVALIDATED_SCROLL_EDGES));
 
             Trace.beginSection("G.UpdateDisplayLists");
             for (int a = 0, N = viewPositionStates.size(); a < N; a++) {

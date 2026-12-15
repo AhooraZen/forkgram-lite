@@ -898,7 +898,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     /** The implementation drawing the source directly. */
     private Impl directImpl(GlassSource source) {
         source = unwrap(source);
-        if (Color.alpha(backgroundColor) == 255 || (!getGlassSettings().isBlurEnabled && Color.alpha(backgroundColor) > 0) || source instanceof GlassSourceColor) {
+        if (Color.alpha(backgroundColor) == 255 || !getGlassSettings().isBlurEnabled || source instanceof GlassSourceColor) {
             return colorImpl;
         }
         if (source instanceof GlassSourceBitmap) {

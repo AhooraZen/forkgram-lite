@@ -1127,7 +1127,8 @@ public class ChatActivity extends BaseFragment implements
                 remainingStr = LocaleController.formatPluralString("Days", Math.round(remaining / (24 * 60 * 60.0f)));
             }
             menuDeleteItem.setSubtext(LocaleController.formatString(R.string.AutoDeleteIn, remainingStr));
-            AndroidUtilities.runOnUIThread(updateDeleteItemRunnable, 1000);
+            final long delay = remaining >= 3600 ? 60_000L : (remaining >= 60 ? ((remaining % 60 == 0 ? 60 : remaining % 60) * 1000L) : 1000L);
+            AndroidUtilities.runOnUIThread(updateDeleteItemRunnable, delay);
         }
     };
 

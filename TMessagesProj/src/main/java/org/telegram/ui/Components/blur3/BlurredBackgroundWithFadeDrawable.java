@@ -120,7 +120,7 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
         }
 
         GlassSource source = drawable.getUnwrappedSource();
-        if (!ignoreFastWay && (source instanceof GlassSourceColor || !LiteMode.isBlurSupported())) {
+        if (!LiteMode.isBlurSupported() || (!ignoreFastWay && source instanceof GlassSourceColor)) {
             // fast way - just draw gradient
             final int color = source instanceof GlassSourceColor
                 ? ((GlassSourceColor) source).getColor()

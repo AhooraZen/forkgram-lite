@@ -2122,7 +2122,7 @@ public class ImageLoader {
         int maxSize;
         if (SharedConfig.deviceIsLow()) {
             canForce8888 = false;
-            maxSize = 12;
+            maxSize = 24;
         } else if (canForce8888 = memoryClass >= 192) {
             maxSize = 30;
         } else {
@@ -2177,14 +2177,14 @@ public class ImageLoader {
                 }
             }
         };
-        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / (SharedConfig.deviceIsLow() ? 8 : 4)) {
+        wallpaperMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : cacheSize / (SharedConfig.deviceIsLow() ? 6 : 4)) {
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
                 return sizeOfBitmapDrawable(value);
             }
         };
 
-        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : (SharedConfig.deviceIsLow() ? 4 * 1024 * 1024 : Math.min(512 * 512 * 2 * 4 * 5, Math.max(4 * 1024 * 1024, cacheSize / 3)))) {
+        lottieMemCache = new LruCache<BitmapDrawable>(DEBUG_MODE ? 1 : (SharedConfig.deviceIsLow() ? 6 * 1024 * 1024 : Math.min(512 * 512 * 2 * 4 * 5, Math.max(4 * 1024 * 1024, cacheSize / 3)))) {
 
             @Override
             protected int sizeOf(String key, BitmapDrawable value) {
@@ -2842,6 +2842,45 @@ public class ImageLoader {
         memCache.evictAll();
         wallpaperMemCache.evictAll();
         lottieMemCache.evictAll();
+    }
+
+    public void trimMemory(boolean full) {
+        if (full) {
+            clearMemory();
+            return;
+        }
+        wallpaperMemCache.evictAll();
+        lottieMemCache.evictAll();
+        trimCacheToSize(memCache, Math.max(1, memCache.maxSize() / 2));
+        trimCacheToSize(smallImagesMemCache, Math.max(1, smallImagesMemCache.maxSize() / 2));
+    }
+
+    private void trimCacheToSize(LruCache<BitmapDrawable> cache, int targetSize) {
+        if (cache == null) {
+            return;
+        }
+        ArrayList<String> keysToRemove;
+        synchronized (cache) {
+            int currentSize = cache.size();
+            if (currentSize <= targetSize) {
+                return;
+            }
+            keysToRemove = new ArrayList<>();
+            for (Map.Entry<String, BitmapDrawable> entry : cache.entrySet()) {
+                if (currentSize <= targetSize) {
+                    break;
+                }
+                String key = entry.getKey();
+                BitmapDrawable value = entry.getValue();
+                if (key != null && value != null) {
+                    keysToRemove.add(key);
+                    currentSize -= sizeOfBitmapDrawable(value);
+                }
+            }
+        }
+        for (int i = 0, N = keysToRemove.size(); i < N; i++) {
+            cache.remove(keysToRemove.get(i));
+        }
     }
 
     private void removeFromWaitingForThumb(int TAG, ImageReceiver imageReceiver) {

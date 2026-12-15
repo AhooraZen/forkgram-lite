@@ -28,13 +28,6 @@ public class AppStartReceiver extends BroadcastReceiver {
                 SharedConfig.appLocked = true;
                 SharedConfig.saveConfig();
             }
-            ApplicationLoader.startPushService();
-            PushListenerController.IPushListenerServiceProvider provider = ApplicationLoader.getPushProvider();
-            if (provider.hasServices() && provider.needsPushToken()) {
-                provider.onRequestPushToken();
-            } else {
-                UnifiedPushService.refreshRegistration();
-            }
         });
     }
 }

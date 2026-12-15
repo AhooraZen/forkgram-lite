@@ -1,6 +1,7 @@
 package org.telegram.ui.Components.blur3;
 
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -119,10 +120,11 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
         }
 
         GlassSource source = drawable.getUnwrappedSource();
-        if (!ignoreFastWay && source instanceof GlassSourceColor) {
+        if (!ignoreFastWay && (source instanceof GlassSourceColor || !LiteMode.isBlurSupported())) {
             // fast way - just draw gradient
-
-            final int color = ((GlassSourceColor) source).getColor();
+            final int color = source instanceof GlassSourceColor
+                ? ((GlassSourceColor) source).getColor()
+                : Theme.getColor(Theme.key_windowBackgroundWhite);
             if (colorStaticLast != color ||gradientShader == null) {
                 gradientShader = createGradient(color, opacity);
                 colorStaticLast = color;

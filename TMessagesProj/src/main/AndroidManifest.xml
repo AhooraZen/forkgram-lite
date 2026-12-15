@@ -533,6 +533,7 @@
 
         <service
             android:name=".KeepAliveJob"
+            android:enabled="false"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:foregroundServiceType="dataSync"

@@ -231,17 +231,6 @@ public class ApplicationLoader extends Application {
         }
 
         try {
-            final IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
-            filter.addAction(Intent.ACTION_SCREEN_OFF);
-            final BroadcastReceiver mReceiver = new ScreenReceiver();
-            applicationContext.registerReceiver(mReceiver, filter);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        LiteMode.registerBatteryReceiver();
-
-        try {
             PowerManager pm = (PowerManager) ApplicationLoader.applicationContext.getSystemService(Context.POWER_SERVICE);
             isScreenOn = pm.isScreenOn();
             if (BuildVars.LOGS_ENABLED) {
@@ -474,61 +463,26 @@ public class ApplicationLoader extends Application {
     }
 
     public static void startPushService() {
-        SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
-        boolean enabled;
-        if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", false);
-        } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
-            SharedPreferences.Editor editor = preferences.edit();
-            editor.putBoolean("pushService", enabled);
-            editor.putBoolean("pushConnection", enabled);
-            editor.apply();
-            SharedPreferences preferencesCA = MessagesController.getNotificationsSettings(UserConfig.selectedAccount);
-            SharedPreferences.Editor editorCA = preferencesCA.edit();
-            editorCA.putBoolean("pushConnection", enabled);
-            editorCA.putBoolean("pushService", enabled);
-            editorCA.apply();
-            ConnectionsManager.getInstance(UserConfig.selectedAccount).setPushConnectionEnabled(enabled);
-        }
         int pendingIntentFlags;
         if (Build.VERSION.SDK_INT >= 34) {
             pendingIntentFlags = PendingIntent.FLAG_IMMUTABLE;
         } else {
             pendingIntentFlags = PendingIntent.FLAG_MUTABLE;
         }
-        if (enabled) {
-            final boolean unifiedPushActive = PushListenerController.isUnifiedPushActive();
-            cancelLegacyKeepAliveAlarms(pendingIntentFlags);
-            if (unifiedPushActive) {
-                Log.d("Fork Client", "UnifiedPush is active, skipping push service watchdog");
-                stopPushService();
-                return;
-            }
-            try {
-                Log.d("TFOSS", "Starting push service...");
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    NotificationsService.onForegroundStartRequested();
-                    applicationContext.startForegroundService(new Intent(applicationContext, NotificationsService.class));
-                } else {
-                    applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
+        ConnectionsManager.getInstance(UserConfig.selectedAccount).setPushConnectionEnabled(false);
+        cancelLegacyKeepAliveAlarms(pendingIntentFlags);
+        stopPushService();
+        try {
+            PendingIntent pintent = PendingIntent.getService(applicationContext, 0, new Intent(applicationContext, NotificationsService.class), pendingIntentFlags);
+            AlarmManager alarm = (AlarmManager) applicationContext.getSystemService(Context.ALARM_SERVICE);
+            if (alarm != null) {
+                alarm.cancel(pintent);
+                if (pendingIntent != null) {
+                    alarm.cancel(pendingIntent);
                 }
-            } catch (Throwable ignore) {
-                NotificationsService.onForegroundStartFailed();
-                Log.d("TFOSS", "Failed to start push service");
             }
-        } else {
-            stopPushService();
-            try {
-            PendingIntent pintent = PendingIntent.getService(applicationContext, 0, new Intent(applicationContext, NotificationsService.class), PendingIntent.FLAG_MUTABLE);
-            AlarmManager alarm = (AlarmManager)applicationContext.getSystemService(Context.ALARM_SERVICE);
-            alarm.cancel(pintent);
-            if (pendingIntent != null) {
-                alarm.cancel(pendingIntent);
-            }
-            } catch (Throwable ignore) {
-                Log.d("Fork Client", "Failed to set intent");
-            }
+        } catch (Throwable ignore) {
+            Log.d("Fork Client", "Failed to cancel push alarms");
         }
     }
 

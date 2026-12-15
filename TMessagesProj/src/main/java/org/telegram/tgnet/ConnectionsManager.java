@@ -831,6 +831,12 @@ public class ConnectionsManager extends BaseController {
             if (lastPauseTime == 0) {
                 lastPauseTime = System.currentTimeMillis();
             }
+            for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (org.telegram.messenger.UserConfig.getInstance(a).isClientActivated()) {
+                    native_setPushConnectionEnabled(a, false);
+                    native_pauseNetwork(a);
+                }
+            }
             native_pauseNetwork(currentAccount);
         } else {
             if (appPaused) {
@@ -838,9 +844,6 @@ public class ConnectionsManager extends BaseController {
             }
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("reset app pause time");
-            }
-            if (lastPauseTime != 0 && System.currentTimeMillis() - lastPauseTime > 5000) {
-                getContactsController().checkContacts();
             }
             lastPauseTime = 0;
             native_resumeNetwork(currentAccount, false);

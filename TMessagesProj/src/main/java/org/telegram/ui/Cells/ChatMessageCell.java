@@ -6092,7 +6092,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (mediaSpoilerEffect2 != null) {
             if (mediaSpoilerEffect2.destroyed) {
                 mediaSpoilerEffect2 = makeSpoilerEffect();
-                if (mediaSpoilerEffect2Index != null) {
+                if (mediaSpoilerEffect2 != null && mediaSpoilerEffect2Index != null) {
                     mediaSpoilerEffect2.reassignAttach(this, mediaSpoilerEffect2Index);
                 }
             } else {
@@ -9946,7 +9946,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (messageObject.hasMediaSpoilers() && SpoilerEffect2.supports()) {
                     if (mediaSpoilerEffect2 == null && attachedToWindow) {
                         mediaSpoilerEffect2 = makeSpoilerEffect();
-                        if (mediaSpoilerEffect2Index != null) {
+                        if (mediaSpoilerEffect2 != null && mediaSpoilerEffect2Index != null) {
                             mediaSpoilerEffect2.reassignAttach(this, mediaSpoilerEffect2Index);
                         }
                     }

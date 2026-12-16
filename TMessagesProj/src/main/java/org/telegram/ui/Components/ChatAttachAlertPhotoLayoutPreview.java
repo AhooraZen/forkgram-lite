@@ -2513,7 +2513,9 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
                         if (spoilerEffect == null) {
                             spoilerEffect = SpoilerEffect2.getInstance(PreviewGroupsView.this);
                         }
-                        spoilerEffect.draw(canvas, PreviewGroupsView.this, getWidth(), getHeight());
+                        if (spoilerEffect != null) {
+                            spoilerEffect.draw(canvas, PreviewGroupsView.this, getWidth(), getHeight());
+                        }
                         canvas.restore();
 
                         invalidate();

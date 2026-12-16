@@ -36,7 +36,9 @@ public class SpoilersShowcase extends BaseFragment {
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                spoilerEffect.draw(canvas, this, getMeasuredWidth(), getMeasuredHeight());
+                if (spoilerEffect != null) {
+                    spoilerEffect.draw(canvas, this, getMeasuredWidth(), getMeasuredHeight());
+                }
             }
 
             @Override
